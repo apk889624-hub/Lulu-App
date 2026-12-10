@@ -50,6 +50,7 @@ test("Unauthenticated user: cannot read or write any workspace collection", asyn
   await assertFails(
     unauthDb.collection("users").doc(ALICE_UID).collection("employees").doc("emp_1").set({
       userId: ALICE_UID,
+      employeeCode: "EMP01",
       name: "Riya Das",
       pin: "123456",
       roleTitle: "Lead",
@@ -68,6 +69,7 @@ test("Cross-user isolation: Bob cannot read, create, update, or delete Alice's w
     const db = context.firestore();
     await db.collection("users").doc(ALICE_UID).collection("employees").doc("emp_1").set({
       userId: ALICE_UID,
+      employeeCode: "EMP02",
       name: "Arjun Roy",
       pin: "654321",
       roleTitle: "Associate",
@@ -99,6 +101,7 @@ test("Owner employee CRUD: valid create, partial updates, and validation rejecti
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).collection("employees").doc("emp_1").set({
       userId: ALICE_UID,
+      employeeCode: "EMP01",
       name: "Nakul Sen",
       pin: "112233",
       roleTitle: "Supervisor",
@@ -118,6 +121,7 @@ test("Owner employee CRUD: valid create, partial updates, and validation rejecti
   // Partial profile update
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).collection("employees").doc("emp_1").update({
+      employeeCode: "EMP01",
       name: "Nakul S.",
       pin: "445566",
       roleTitle: "Manager",
@@ -149,6 +153,7 @@ test("Owner employee CRUD: valid create, partial updates, and validation rejecti
     aliceDb.collection("users").doc(ALICE_UID).collection("employees").doc("emp_2").set({
       id: "emp_2",
       userId: ALICE_UID,
+      employeeCode: "EMP02",
       name: "Extra Id",
       pin: "123456",
       roleTitle: "Staff",
@@ -164,6 +169,7 @@ test("Owner employee CRUD: valid create, partial updates, and validation rejecti
   await assertFails(
     aliceDb.collection("users").doc(ALICE_UID).collection("employees").doc("emp_3").set({
       userId: ALICE_UID,
+      employeeCode: "EMP03",
       name: "Bad Pin",
       pin: "1234",
       roleTitle: "Staff",
@@ -187,6 +193,7 @@ test("Owner employee CRUD: valid create, partial updates, and validation rejecti
   await assertFails(
     aliceDb.collection("users").doc(ALICE_UID).collection("employees").doc("emp_4").set({
       userId: ALICE_UID,
+      employeeCode: "EMP04",
       name: "Future Emp",
       pin: "998877",
       roleTitle: "Staff",

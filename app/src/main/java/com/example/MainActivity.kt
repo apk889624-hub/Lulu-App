@@ -111,6 +111,7 @@ private fun AuthenticatedWorkspace(
 
     val portalSession by viewModel.portalSession.collectAsStateWithLifecycle()
     val selectedRoleTab by viewModel.selectedRoleTab.collectAsStateWithLifecycle()
+    val employeeIdInput by viewModel.employeeIdInput.collectAsStateWithLifecycle()
     val pinInput by viewModel.pinInput.collectAsStateWithLifecycle()
     val pinError by viewModel.pinError.collectAsStateWithLifecycle()
     val employeesState by viewModel.employeesState.collectAsStateWithLifecycle()
@@ -132,10 +133,12 @@ private fun AuthenticatedWorkspace(
                 RolePortalScreen(
                     userEmail = userEmail,
                     selectedRole = selectedRoleTab,
+                    employeeIdInput = employeeIdInput,
                     pinInput = pinInput,
                     pinError = pinError,
                     employeesState = employeesState,
                     onSelectRole = viewModel::selectRoleTab,
+                    onEmployeeIdChange = viewModel::updateEmployeeIdInput,
                     onPinChange = viewModel::updatePinInput,
                     onSubmitPin = viewModel::verifyAndEnterRole,
                     onEnterGuest = viewModel::enterAsGuest,

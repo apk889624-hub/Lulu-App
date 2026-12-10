@@ -58,6 +58,9 @@ class LuluWorkspaceViewModel(
     private val _selectedRoleTab = MutableStateFlow(UserRole.ADMIN)
     val selectedRoleTab: StateFlow<UserRole> = _selectedRoleTab.asStateFlow()
 
+    private val _employeeIdInput = MutableStateFlow("")
+    val employeeIdInput: StateFlow<String> = _employeeIdInput.asStateFlow()
+
     private val _pinInput = MutableStateFlow("")
     val pinInput: StateFlow<String> = _pinInput.asStateFlow()
 
@@ -93,6 +96,13 @@ class LuluWorkspaceViewModel(
         _pinError.value = null
     }
 
+    fun updateEmployeeIdInput(value: String) {
+        _employeeIdInput.value = value.take(32)
+        if (_pinError.value != null) {
+            _pinError.value = null
+        }
+    }
+
     fun updatePinInput(value: String) {
         val maxLen = if (_selectedRoleTab.value == UserRole.ADMIN) {
             AppConfig.ADMIN_PIN_LENGTH
@@ -119,22 +129,31 @@ class LuluWorkspaceViewModel(
                 }
             }
             UserRole.EMPLOYEE -> {
+                val enteredId = _employeeIdInput.value.trim()
                 val roster = (employeesState.value as? UiState.Success)?.data
                 if (roster == null) {
                     _pinError.value = "Staff roster is still syncing. Please wait a moment."
                     return
                 }
                 if (roster.isEmpty()) {
-                    _pinError.value = "No employees enrolled yet. Sign in as Admin to add staff PINs."
+                    _pinError.value = "No employees enrolled yet. Sign in as Admin to add staff IDs and PINs."
                     return
                 }
-                val match = roster.firstOrNull { it.pin == code }
+                if (enteredId.isBlank()) {
+                    _pinError.value = "Please enter your Employee ID first."
+                    return
+                }
+                val match = roster.firstOrNull {
+                    (it.employeeCode.equals(enteredId, ignoreCase = true) || it.id == enteredId) &&
+                        it.pin == code
+                }
                 when {
-                    match == null -> _pinError.value = "No employee matches that 6-digit PIN."
+                    match == null -> _pinError.value = "Invalid Employee ID or 6-digit PIN."
                     EmployeeStatus.fromRaw(match.status) == EmployeeStatus.INACTIVE -> {
                         _pinError.value = "This employee account is marked Inactive."
                     }
                     else -> {
+                        _employeeIdInput.value = ""
                         _pinInput.value = ""
                         _pinError.value = null
                         _portalSession.value = PortalSession.EmployeePortal(match.id)
@@ -146,12 +165,14 @@ class LuluWorkspaceViewModel(
     }
 
     fun enterAsGuest() {
+        _employeeIdInput.value = ""
         _pinInput.value = ""
         _pinError.value = null
         _portalSession.value = PortalSession.GuestPortal
     }
 
     fun lockPortal() {
+        _employeeIdInput.value = ""
         _pinInput.value = ""
         _pinError.value = null
         _portalSession.value = PortalSession.RoleSelection
@@ -162,6 +183,7 @@ class LuluWorkspaceViewModel(
     }
 
     fun addEmployee(
+        employeeCode: String,
         name: String,
         pin: String,
         roleTitle: String,
@@ -169,21 +191,27 @@ class LuluWorkspaceViewModel(
         status: EmployeeStatus,
         onSuccess: () -> Unit
     ) {
+        val cleanCode = employeeCode.trim()
         val currentRoster = (employeesState.value as? UiState.Success)?.data.orEmpty()
+        if (currentRoster.any { it.employeeCode.equals(cleanCode, ignoreCase = true) }) {
+            _statusBanner.value = "Employee ID '$cleanCode' already exists."
+            return
+        }
         if (currentRoster.any { it.pin == pin.trim() }) {
             _statusBanner.value = "Another employee already uses PIN $pin."
             return
         }
         runMutation(
-            successMessage = "Employee added to roster",
+            successMessage = "Employee added successfully",
             onSuccess = onSuccess
         ) {
-            repository.addEmployee(currentUserId, name, pin, roleTitle, department, status)
+            repository.addEmployee(currentUserId, cleanCode, name, pin, roleTitle, department, status)
         }
     }
 
     fun updateEmployee(
         employeeId: String,
+        employeeCode: String,
         name: String,
         pin: String,
         roleTitle: String,
@@ -191,7 +219,12 @@ class LuluWorkspaceViewModel(
         status: EmployeeStatus,
         onSuccess: () -> Unit
     ) {
+        val cleanCode = employeeCode.trim()
         val currentRoster = (employeesState.value as? UiState.Success)?.data.orEmpty()
+        if (currentRoster.any { it.id != employeeId && it.employeeCode.equals(cleanCode, ignoreCase = true) }) {
+            _statusBanner.value = "Employee ID '$cleanCode' already exists."
+            return
+        }
         if (currentRoster.any { it.id != employeeId && it.pin == pin.trim() }) {
             _statusBanner.value = "Another employee already uses PIN $pin."
             return
@@ -203,6 +236,7 @@ class LuluWorkspaceViewModel(
             repository.updateEmployee(
                 currentUserId,
                 employeeId,
+                cleanCode,
                 name,
                 pin,
                 roleTitle,

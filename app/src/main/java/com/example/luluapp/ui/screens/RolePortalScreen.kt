@@ -37,7 +37,9 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -72,10 +74,12 @@ import com.example.luluapp.ui.components.StatusPill
 fun RolePortalScreen(
     userEmail: String?,
     selectedRole: UserRole,
+    employeeIdInput: String,
     pinInput: String,
     pinError: String?,
     employeesState: UiState<List<Employee>>,
     onSelectRole: (UserRole) -> Unit,
+    onEmployeeIdChange: (String) -> Unit,
     onPinChange: (String) -> Unit,
     onSubmitPin: (String) -> Unit,
     onEnterGuest: () -> Unit,
@@ -224,9 +228,11 @@ fun RolePortalScreen(
                             )
                             RoleActionCard(
                                 selectedRole = selectedRole,
+                                employeeIdInput = employeeIdInput,
                                 pinInput = pinInput,
                                 pinError = pinError,
                                 employeesState = employeesState,
+                                onEmployeeIdChange = onEmployeeIdChange,
                                 onPinChange = onPinChange,
                                 onSubmitPin = onSubmitPin,
                                 onEnterGuest = onEnterGuest,
@@ -275,9 +281,11 @@ fun RolePortalScreen(
 
                         RoleActionCard(
                             selectedRole = selectedRole,
+                            employeeIdInput = employeeIdInput,
                             pinInput = pinInput,
                             pinError = pinError,
                             employeesState = employeesState,
+                            onEmployeeIdChange = onEmployeeIdChange,
                             onPinChange = onPinChange,
                             onSubmitPin = onSubmitPin,
                             onEnterGuest = onEnterGuest,
@@ -484,9 +492,11 @@ private fun CompactRoleTabCard(
 @Composable
 private fun RoleActionCard(
     selectedRole: UserRole,
+    employeeIdInput: String,
     pinInput: String,
     pinError: String?,
     employeesState: UiState<List<Employee>>,
+    onEmployeeIdChange: (String) -> Unit,
     onPinChange: (String) -> Unit,
     onSubmitPin: (String) -> Unit,
     onEnterGuest: () -> Unit,
@@ -540,19 +550,55 @@ private fun RoleActionCard(
                     }
 
                     UserRole.EMPLOYEE -> {
-                        val rosterCount = (employeesState as? UiState.Success)?.data?.size ?: 0
-                        if (employeesState is UiState.Success && rosterCount == 0) {
+                        val roster = (employeesState as? UiState.Success)?.data.orEmpty()
+                        if (employeesState is UiState.Success && roster.isEmpty()) {
                             Surface(
                                 shape = MaterialTheme.shapes.small,
                                 color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = "No staff profiles yet. Log into the Admin Console first to enroll employees and assign 6-digit PINs.",
+                                    text = "No staff profiles yet. Log into the Admin Console first to add Employee IDs and 6-digit PINs.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                                     modifier = Modifier.padding(12.dp)
                                 )
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = employeeIdInput,
+                            onValueChange = onEmployeeIdChange,
+                            label = { Text("Employee ID (e.g. EMP01)") },
+                            singleLine = true,
+                            leadingIcon = {
+                                Icon(Icons.Outlined.Badge, contentDescription = null)
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("employee_login_id_input")
+                        )
+
+                        if (roster.isNotEmpty()) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                roster.take(3).forEach { emp ->
+                                    val code = emp.employeeCode.ifBlank { emp.id }
+                                    InputChip(
+                                        selected = employeeIdInput.equals(code, ignoreCase = true),
+                                        onClick = { onEmployeeIdChange(code) },
+                                        label = {
+                                            Text(
+                                                text = code,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
                             }
                         }
 
@@ -567,7 +613,7 @@ private fun RoleActionCard(
 
                         Button(
                             onClick = { onSubmitPin(pinInput) },
-                            enabled = pinInput.length == AppConfig.EMPLOYEE_PIN_LENGTH,
+                            enabled = employeeIdInput.isNotBlank() && pinInput.length == AppConfig.EMPLOYEE_PIN_LENGTH,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(50.dp)

@@ -77,6 +77,7 @@ enum class AttendanceAction(val label: String) {
 data class Employee(
     @DocumentId val id: String = "",
     val userId: String = "",
+    val employeeCode: String = "",
     val name: String = "",
     val pin: String = "", // ৬ ডিজিট এমপ্লয়ি পিন
     val roleTitle: String = "Staff",

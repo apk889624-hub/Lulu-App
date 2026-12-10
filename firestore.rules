@@ -29,6 +29,7 @@ service cloud.firestore {
 
     function isValidEmployee(data) {
       return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.employeeCode is string && data.employeeCode.size() >= 1 && data.employeeCode.size() <= 32 &&
              data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
              data.pin is string && data.pin.matches('^[0-9]{6}$') &&
              data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 40 &&
@@ -80,8 +81,8 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
                          isValidId(employeeId) &&
                          incoming().userId == userId &&
-                         incoming().keys().hasAll(['userId', 'name', 'pin', 'roleTitle', 'department', 'status', 'checkedIn', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['userId', 'name', 'pin', 'roleTitle', 'department', 'status', 'checkedIn', 'lastCheckInAt', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasAll(['userId', 'employeeCode', 'name', 'pin', 'roleTitle', 'department', 'status', 'checkedIn', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'employeeCode', 'name', 'pin', 'roleTitle', 'department', 'status', 'checkedIn', 'lastCheckInAt', 'createdAt', 'updatedAt']) &&
                          isValidEmployee(incoming());
 
         allow update: if isOwner(userId) &&
@@ -90,7 +91,7 @@ service cloud.firestore {
                          incoming().userId == existing().userId &&
                          incoming().createdAt == existing().createdAt &&
                          (
-                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'pin', 'roleTitle', 'department', 'status', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['employeeCode', 'name', 'pin', 'roleTitle', 'department', 'status', 'updatedAt']) ||
                            incoming().diff(existing()).affectedKeys().hasOnly(['checkedIn', 'lastCheckInAt', 'updatedAt']) ||
                            incoming().diff(existing()).affectedKeys().hasOnly(['checkedIn', 'updatedAt'])
                          );

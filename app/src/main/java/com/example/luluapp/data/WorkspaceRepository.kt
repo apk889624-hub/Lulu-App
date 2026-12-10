@@ -130,6 +130,7 @@ class WorkspaceRepository(
 
     suspend fun addEmployee(
         userId: String,
+        employeeCode: String,
         name: String,
         pin: String,
         roleTitle: String,
@@ -139,10 +140,12 @@ class WorkspaceRepository(
         var docPath = "users/$userId/employees"
         return try {
             val uid = requireUserId(userId)
+            val cleanCode = employeeCode.trim()
             val cleanName = name.trim()
             val cleanPin = pin.trim()
             val cleanRole = roleTitle.trim().ifBlank { "Staff" }.take(40)
             val cleanDept = department.trim().ifBlank { "Operations" }.take(40)
+            require(cleanCode.length in 1..32) { "Employee ID must be 1 to 32 characters." }
             require(cleanName.length in 2..60) { "Employee name must be 2 to 60 characters." }
             require(cleanPin.matches(Regex("^[0-9]{6}$"))) { "Employee PIN must be exactly 6 digits." }
 
@@ -150,6 +153,7 @@ class WorkspaceRepository(
             docPath = docRef.path
             val payload = mapOf(
                 "userId" to uid,
+                "employeeCode" to cleanCode,
                 "name" to cleanName,
                 "pin" to cleanPin,
                 "roleTitle" to cleanRole,
@@ -172,6 +176,7 @@ class WorkspaceRepository(
     suspend fun updateEmployee(
         userId: String,
         employeeId: String,
+        employeeCode: String,
         name: String,
         pin: String,
         roleTitle: String,
@@ -182,10 +187,12 @@ class WorkspaceRepository(
         return try {
             val uid = requireUserId(userId)
             require(employeeId.isNotBlank()) { "Employee ID is required." }
+            val cleanCode = employeeCode.trim()
             val cleanName = name.trim()
             val cleanPin = pin.trim()
             val cleanRole = roleTitle.trim().ifBlank { "Staff" }.take(40)
             val cleanDept = department.trim().ifBlank { "Operations" }.take(40)
+            require(cleanCode.length in 1..32) { "Employee ID must be 1 to 32 characters." }
             require(cleanName.length in 2..60) { "Employee name must be 2 to 60 characters." }
             require(cleanPin.matches(Regex("^[0-9]{6}$"))) { "Employee PIN must be exactly 6 digits." }
 
@@ -193,6 +200,7 @@ class WorkspaceRepository(
             docPath = docRef.path
             docRef.update(
                 mapOf(
+                    "employeeCode" to cleanCode,
                     "name" to cleanName,
                     "pin" to cleanPin,
                     "roleTitle" to cleanRole,

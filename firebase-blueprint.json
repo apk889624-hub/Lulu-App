@@ -6,6 +6,7 @@
       "type": "object",
       "properties": {
         "userId": { "type": "string", "description": "Workspace owner Firebase Auth UID" },
+        "employeeCode": { "type": "string", "description": "Admin-assigned Employee ID (1-32 chars)" },
         "name": { "type": "string", "description": "Employee full name (2-60 chars)" },
         "pin": { "type": "string", "description": "6-digit numeric employee PIN" },
         "roleTitle": { "type": "string", "description": "Job role or position title" },
@@ -16,7 +17,7 @@
         "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp" },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp" }
       },
-      "required": ["userId", "name", "pin", "roleTitle", "department", "status", "checkedIn", "createdAt", "updatedAt"]
+      "required": ["userId", "employeeCode", "name", "pin", "roleTitle", "department", "status", "checkedIn", "createdAt", "updatedAt"]
     },
     "WorkTask": {
       "title": "WorkTask",

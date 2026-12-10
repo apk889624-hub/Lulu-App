@@ -113,8 +113,9 @@ fun EmployeePortalScreen(
                             style = MaterialTheme.typography.titleLarge
                         )
                         if (employee != null) {
+                            val codeLabel = employee.employeeCode.ifBlank { employee.id.take(6) }
                             Text(
-                                text = "${employee.roleTitle} • ${employee.department}",
+                                text = "ID: $codeLabel • ${employee.roleTitle} • ${employee.department}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

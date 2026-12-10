@@ -112,8 +112,8 @@ fun AdminPortalScreen(
     attendanceState: UiState<List<AttendanceLog>>,
     isMutating: Boolean,
     onLockPortal: () -> Unit,
-    onAddEmployee: (String, String, String, String, EmployeeStatus, () -> Unit) -> Unit,
-    onUpdateEmployee: (String, String, String, String, String, EmployeeStatus, () -> Unit) -> Unit,
+    onAddEmployee: (String, String, String, String, String, EmployeeStatus, () -> Unit) -> Unit,
+    onUpdateEmployee: (String, String, String, String, String, String, EmployeeStatus, () -> Unit) -> Unit,
     onDeleteEmployee: (String) -> Unit,
     onAddTask: (String, String, Employee?, TaskPriority, () -> Unit) -> Unit,
     onUpdateTaskStatus: (String, TaskStatus) -> Unit,
@@ -300,18 +300,20 @@ fun AdminPortalScreen(
     }
 
     if (showEmployeeDialog) {
+        val suggestedCode = "EMP%02d".format(employees.size + 1)
         EmployeeFormDialog(
             initialEmployee = editingEmployee,
+            suggestedEmployeeCode = suggestedCode,
             isSaving = isMutating,
             onDismiss = { showEmployeeDialog = false },
-            onConfirm = { name, pin, roleTitle, department, status ->
+            onConfirm = { employeeCode, name, pin, roleTitle, department, status ->
                 val target = editingEmployee
                 if (target == null) {
-                    onAddEmployee(name, pin, roleTitle, department, status) {
+                    onAddEmployee(employeeCode, name, pin, roleTitle, department, status) {
                         showEmployeeDialog = false
                     }
                 } else {
-                    onUpdateEmployee(target.id, name, pin, roleTitle, department, status) {
+                    onUpdateEmployee(target.id, employeeCode, name, pin, roleTitle, department, status) {
                         showEmployeeDialog = false
                     }
                 }
@@ -536,6 +538,7 @@ private fun AdminStaffTab(
         is UiState.Success -> {
             val filtered = employeesState.data.filter {
                 searchQuery.isBlank() ||
+                    it.employeeCode.contains(searchQuery, ignoreCase = true) ||
                     it.name.contains(searchQuery, ignoreCase = true) ||
                     it.roleTitle.contains(searchQuery, ignoreCase = true) ||
                     it.department.contains(searchQuery, ignoreCase = true)
@@ -626,8 +629,9 @@ private fun EmployeeCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                    val codeLabel = employee.employeeCode.ifBlank { employee.id.take(6) }
                     Text(
-                        text = "${employee.roleTitle} • ${employee.department}",
+                        text = "ID: $codeLabel • ${employee.roleTitle} • ${employee.department}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,

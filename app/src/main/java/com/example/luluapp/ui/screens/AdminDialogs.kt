@@ -49,9 +49,11 @@ import kotlin.random.Random
 @Composable
 fun EmployeeFormDialog(
     initialEmployee: Employee?,
+    suggestedEmployeeCode: String,
     isSaving: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (
+        employeeCode: String,
         name: String,
         pin: String,
         roleTitle: String,
@@ -59,6 +61,9 @@ fun EmployeeFormDialog(
         status: EmployeeStatus
     ) -> Unit
 ) {
+    var employeeCode by remember {
+        mutableStateOf(initialEmployee?.employeeCode?.ifBlank { suggestedEmployeeCode } ?: suggestedEmployeeCode)
+    }
     var name by remember { mutableStateOf(initialEmployee?.name.orEmpty()) }
     var pin by remember { mutableStateOf(initialEmployee?.pin.orEmpty()) }
     var roleTitle by remember { mutableStateOf(initialEmployee?.roleTitle ?: "Staff") }
@@ -85,6 +90,19 @@ fun EmployeeFormDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                OutlinedTextField(
+                    value = employeeCode,
+                    onValueChange = {
+                        employeeCode = it.take(32)
+                        validationError = null
+                    },
+                    label = { Text("Employee ID (e.g. EMP01)") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("employee_code_input")
+                )
+
                 OutlinedTextField(
                     value = name,
                     onValueChange = {
@@ -177,12 +195,14 @@ fun EmployeeFormDialog(
         confirmButton = {
             Button(
                 onClick = {
+                    val cleanCode = employeeCode.trim()
                     val cleanName = name.trim()
                     val cleanPin = pin.trim()
                     when {
+                        cleanCode.isEmpty() -> validationError = "Enter an Employee ID."
                         cleanName.length < 2 -> validationError = "Enter a name with at least 2 characters."
                         !cleanPin.matches(Regex("^[0-9]{6}$")) -> validationError = "PIN must be exactly 6 digits."
-                        else -> onConfirm(cleanName, cleanPin, roleTitle, department, status)
+                        else -> onConfirm(cleanCode, cleanName, cleanPin, roleTitle, department, status)
                     }
                 },
                 enabled = !isSaving,
