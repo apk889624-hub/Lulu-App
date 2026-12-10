@@ -39,6 +39,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Visibility
@@ -104,6 +105,7 @@ import com.example.ui.theme.JetBrainsMonoFontFamily
 private enum class AdminTab(val label: String, val icon: ImageVector) {
     OVERVIEW("Overview", Icons.Outlined.Dashboard),
     STAFF("Staff", Icons.Outlined.Group),
+    LIVE_MAP("Live Map", Icons.Outlined.Map),
     TASKS("Tasks", Icons.AutoMirrored.Outlined.Assignment),
     BULLETINS("Notices", Icons.Outlined.Campaign)
 }
@@ -228,7 +230,7 @@ fun AdminPortalScreen(
                     ) {
                         Icon(Icons.Outlined.Add, contentDescription = "Add Notice")
                     }
-                    AdminTab.OVERVIEW -> Unit
+                    AdminTab.OVERVIEW, AdminTab.LIVE_MAP -> Unit
                 }
             }
         ) { innerPadding ->
@@ -292,6 +294,10 @@ fun AdminPortalScreen(
                                     showEmployeeDialog = true
                                 },
                                 onDelete = { deletingEmployee = it }
+                            )
+                            AdminTab.LIVE_MAP -> AdminLiveMapTab(
+                                isBengali = isBengali,
+                                employeesState = employeesState
                             )
                             AdminTab.TASKS -> AdminTasksTab(
                                 tasksState = tasksState,
