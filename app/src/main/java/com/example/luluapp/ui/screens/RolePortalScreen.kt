@@ -69,15 +69,19 @@ import com.example.luluapp.ui.components.DeveloperCredit
 import com.example.luluapp.ui.components.PinEntryPad
 import com.example.luluapp.ui.components.StatusPill
 
+import androidx.compose.material3.TextButton
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RolePortalScreen(
     userEmail: String?,
     selectedRole: UserRole,
+    isBengali: Boolean,
     employeeIdInput: String,
     pinInput: String,
     pinError: String?,
     employeesState: UiState<List<Employee>>,
+    onToggleLanguage: () -> Unit,
     onSelectRole: (UserRole) -> Unit,
     onEmployeeIdChange: (String) -> Unit,
     onPinChange: (String) -> Unit,
@@ -125,6 +129,17 @@ fun RolePortalScreen(
                     }
                 },
                 actions = {
+                    TextButton(
+                        onClick = onToggleLanguage,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("language_toggle_button")
+                    ) {
+                        Text(
+                            text = if (isBengali) "EN" else "বাংলা",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
                     IconButton(
                         onClick = onSignOut,
                         modifier = Modifier
@@ -228,6 +243,7 @@ fun RolePortalScreen(
                             )
                             RoleActionCard(
                                 selectedRole = selectedRole,
+                                isBengali = isBengali,
                                 employeeIdInput = employeeIdInput,
                                 pinInput = pinInput,
                                 pinError = pinError,
@@ -281,6 +297,7 @@ fun RolePortalScreen(
 
                         RoleActionCard(
                             selectedRole = selectedRole,
+                            isBengali = isBengali,
                             employeeIdInput = employeeIdInput,
                             pinInput = pinInput,
                             pinError = pinError,
@@ -492,6 +509,7 @@ private fun CompactRoleTabCard(
 @Composable
 private fun RoleActionCard(
     selectedRole: UserRole,
+    isBengali: Boolean,
     employeeIdInput: String,
     pinInput: String,
     pinError: String?,
@@ -521,10 +539,15 @@ private fun RoleActionCard(
             ) {
                 when (role) {
                     UserRole.ADMIN -> {
+                        Text(
+                            text = if (isBengali) "Lulu App - অ্যাডমিন লগইন" else "LuluApp - Admin Login",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                         PinEntryPad(
                             pin = pinInput,
                             maxLength = AppConfig.ADMIN_PIN_LENGTH,
-                            prompt = stringResource(R.string.admin_pin_prompt),
+                            prompt = if (isBengali) "১০ ডিজিট অ্যাডমিন পিন" else stringResource(R.string.admin_pin_prompt),
                             errorMessage = pinError,
                             onPinChange = onPinChange,
                             onSubmit = onSubmitPin
@@ -545,11 +568,16 @@ private fun RoleActionCard(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Unlock Admin Console")
+                            Text(if (isBengali) "প্রবেশ করুন" else "Unlock Admin Console")
                         }
                     }
 
                     UserRole.EMPLOYEE -> {
+                        Text(
+                            text = if (isBengali) "Lulu App - এমপ্লয়ি লগইন" else "LuluApp - Employee Login",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                         val roster = (employeesState as? UiState.Success)?.data.orEmpty()
                         if (employeesState is UiState.Success && roster.isEmpty()) {
                             Surface(
@@ -558,7 +586,11 @@ private fun RoleActionCard(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = "No staff profiles yet. Log into the Admin Console first to add Employee IDs and 6-digit PINs.",
+                                    text = if (isBengali) {
+                                        "এখনও কোনো কর্মচারী যুক্ত নেই। অ্যাডমিন কনসোলে গিয়ে এমপ্লয়ি আইডি ও পিন যুক্ত করুন।"
+                                    } else {
+                                        "No staff profiles yet. Log into the Admin Console first to add Employee IDs and 6-digit PINs."
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                                     modifier = Modifier.padding(12.dp)
@@ -569,7 +601,7 @@ private fun RoleActionCard(
                         OutlinedTextField(
                             value = employeeIdInput,
                             onValueChange = onEmployeeIdChange,
-                            label = { Text("Employee ID (e.g. EMP01)") },
+                            label = { Text(if (isBengali) "এমপ্লয়ি আইডি" else "Employee ID (e.g. EMP01)") },
                             singleLine = true,
                             leadingIcon = {
                                 Icon(Icons.Outlined.Badge, contentDescription = null)
@@ -605,7 +637,7 @@ private fun RoleActionCard(
                         PinEntryPad(
                             pin = pinInput,
                             maxLength = AppConfig.EMPLOYEE_PIN_LENGTH,
-                            prompt = stringResource(R.string.employee_pin_prompt),
+                            prompt = if (isBengali) "৬ ডিজিট পিন" else stringResource(R.string.employee_pin_prompt),
                             errorMessage = pinError,
                             onPinChange = onPinChange,
                             onSubmit = onSubmitPin
@@ -631,7 +663,7 @@ private fun RoleActionCard(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Enter Employee Portal")
+                            Text(if (isBengali) "লগইন" else "Enter Employee Portal")
                         }
                     }
 

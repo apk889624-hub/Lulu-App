@@ -58,6 +58,9 @@ class LuluWorkspaceViewModel(
     private val _selectedRoleTab = MutableStateFlow(UserRole.ADMIN)
     val selectedRoleTab: StateFlow<UserRole> = _selectedRoleTab.asStateFlow()
 
+    private val _isBengali = MutableStateFlow(false)
+    val isBengali: StateFlow<Boolean> = _isBengali.asStateFlow()
+
     private val _employeeIdInput = MutableStateFlow("")
     val employeeIdInput: StateFlow<String> = _employeeIdInput.asStateFlow()
 
@@ -90,6 +93,11 @@ class LuluWorkspaceViewModel(
                 initialValue = UiState.Loading
             )
 
+    fun toggleLanguage() {
+        _isBengali.value = !_isBengali.value
+        _pinError.value = null
+    }
+
     fun selectRoleTab(role: UserRole) {
         _selectedRoleTab.value = role
         _pinInput.value = ""
@@ -118,6 +126,7 @@ class LuluWorkspaceViewModel(
 
     fun verifyAndEnterRole(pinOverride: String? = null) {
         val code = pinOverride ?: _pinInput.value
+        val bn = _isBengali.value
         when (_selectedRoleTab.value) {
             UserRole.ADMIN -> {
                 if (code == AppConfig.ADMIN_PIN) {
@@ -125,22 +134,26 @@ class LuluWorkspaceViewModel(
                     _pinError.value = null
                     _portalSession.value = PortalSession.AdminPortal
                 } else {
-                    _pinError.value = "Invalid 10-digit Admin PIN."
+                    _pinError.value = if (bn) "ভুল অ্যাডমিন পিন" else "Invalid 10-digit Admin PIN."
                 }
             }
             UserRole.EMPLOYEE -> {
                 val enteredId = _employeeIdInput.value.trim()
                 val roster = (employeesState.value as? UiState.Success)?.data
                 if (roster == null) {
-                    _pinError.value = "Staff roster is still syncing. Please wait a moment."
+                    _pinError.value = if (bn) "তথ্য লোড হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন।" else "Staff roster is still syncing. Please wait a moment."
                     return
                 }
                 if (roster.isEmpty()) {
-                    _pinError.value = "No employees enrolled yet. Sign in as Admin to add staff IDs and PINs."
+                    _pinError.value = if (bn) {
+                        "কোনো কর্মচারী যুক্ত নেই। অ্যাডমিন হিসেবে লগইন করে আইডি ও পিন যোগ করুন।"
+                    } else {
+                        "No employees enrolled yet. Sign in as Admin to add staff IDs and PINs."
+                    }
                     return
                 }
                 if (enteredId.isBlank()) {
-                    _pinError.value = "Please enter your Employee ID first."
+                    _pinError.value = if (bn) "অনুগ্রহ করে এমপ্লয়ি আইডি লিখুন।" else "Please enter your Employee ID first."
                     return
                 }
                 val match = roster.firstOrNull {
@@ -148,9 +161,9 @@ class LuluWorkspaceViewModel(
                         it.pin == code
                 }
                 when {
-                    match == null -> _pinError.value = "Invalid Employee ID or 6-digit PIN."
+                    match == null -> _pinError.value = if (bn) "ভুল আইডি বা ৬ ডিজিট পিন" else "Invalid Employee ID or 6-digit PIN."
                     EmployeeStatus.fromRaw(match.status) == EmployeeStatus.INACTIVE -> {
-                        _pinError.value = "This employee account is marked Inactive."
+                        _pinError.value = if (bn) "এই এমপ্লয়ি অ্যাকাউন্টটি নিষ্ক্রিয়।" else "This employee account is marked Inactive."
                     }
                     else -> {
                         _employeeIdInput.value = ""
@@ -192,17 +205,22 @@ class LuluWorkspaceViewModel(
         onSuccess: () -> Unit
     ) {
         val cleanCode = employeeCode.trim()
+        val bn = _isBengali.value
         val currentRoster = (employeesState.value as? UiState.Success)?.data.orEmpty()
+        if (cleanCode.isBlank() || name.isBlank() || pin.trim().length != 6) {
+            _statusBanner.value = if (bn) "ত্রুটি: পিন অবশ্যই ৬ ডিজিটের হতে হবে।" else "Error: PIN must be 6 digits."
+            return
+        }
         if (currentRoster.any { it.employeeCode.equals(cleanCode, ignoreCase = true) }) {
-            _statusBanner.value = "Employee ID '$cleanCode' already exists."
+            _statusBanner.value = if (bn) "এই এমপ্লয়ি আইডি ইতিমধ্যে বিদ্যমান।" else "Employee ID '$cleanCode' already exists."
             return
         }
         if (currentRoster.any { it.pin == pin.trim() }) {
-            _statusBanner.value = "Another employee already uses PIN $pin."
+            _statusBanner.value = if (bn) "এই পিনটি ইতিমধ্যে অন্য কর্মচারীর জন্য ব্যবহৃত।" else "Another employee already uses PIN $pin."
             return
         }
         runMutation(
-            successMessage = "Employee added successfully",
+            successMessage = if (bn) "কর্মচারী সফলভাবে যুক্ত হয়েছে।" else "Employee added successfully",
             onSuccess = onSuccess
         ) {
             repository.addEmployee(currentUserId, cleanCode, name, pin, roleTitle, department, status)
@@ -220,13 +238,14 @@ class LuluWorkspaceViewModel(
         onSuccess: () -> Unit
     ) {
         val cleanCode = employeeCode.trim()
+        val bn = _isBengali.value
         val currentRoster = (employeesState.value as? UiState.Success)?.data.orEmpty()
         if (currentRoster.any { it.id != employeeId && it.employeeCode.equals(cleanCode, ignoreCase = true) }) {
-            _statusBanner.value = "Employee ID '$cleanCode' already exists."
+            _statusBanner.value = if (bn) "এই এমপ্লয়ি আইডি ইতিমধ্যে বিদ্যমান।" else "Employee ID '$cleanCode' already exists."
             return
         }
         if (currentRoster.any { it.id != employeeId && it.pin == pin.trim() }) {
-            _statusBanner.value = "Another employee already uses PIN $pin."
+            _statusBanner.value = if (bn) "এই পিনটি ইতিমধ্যে অন্য কর্মচারীর জন্য ব্যবহৃত।" else "Another employee already uses PIN $pin."
             return
         }
         runMutation(

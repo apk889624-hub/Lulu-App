@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.outlined.Clear
@@ -28,6 +30,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -44,6 +47,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -227,32 +234,47 @@ fun PinEntryPad(
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = prompt,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            IconButton(
-                onClick = { revealDigits = !revealDigits },
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .testTag("toggle_pin_visibility")
-            ) {
-                Icon(
-                    imageVector = if (revealDigits) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                    contentDescription = if (revealDigits) "Hide PIN" else "Show PIN",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
+        OutlinedTextField(
+            value = pin,
+            onValueChange = { raw ->
+                val filtered = raw.filter { it.isDigit() }.take(maxLength)
+                onPinChange(filtered)
+                if (filtered.length == maxLength) {
+                    onSubmit(filtered)
+                }
+            },
+            label = { Text(prompt) },
+            singleLine = true,
+            isError = errorMessage != null,
+            visualTransformation = if (revealDigits) VisualTransformation.None else PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.NumberPassword,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = { onSubmit(pin) }
+            ),
+            trailingIcon = {
+                IconButton(
+                    onClick = { revealDigits = !revealDigits },
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("toggle_pin_visibility")
+                ) {
+                    Icon(
+                        imageVector = if (revealDigits) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                        contentDescription = if (revealDigits) "Hide PIN" else "Show PIN",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("pin_text_input")
+        )
 
         // PIN indicator slots
         Row(
