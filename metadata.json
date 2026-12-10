@@ -1,0 +1,6 @@
+{
+  "name": "LuluApp",
+  "description": "Role-based workforce and operations app with Admin, Employee, and Guest portals backed by cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

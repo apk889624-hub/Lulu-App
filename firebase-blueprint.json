@@ -1,0 +1,87 @@
+{
+  "entities": {
+    "Employee": {
+      "title": "Employee",
+      "description": "A staff member managed by the workspace Admin with a 6-digit login PIN.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Workspace owner Firebase Auth UID" },
+        "name": { "type": "string", "description": "Employee full name (2-60 chars)" },
+        "pin": { "type": "string", "description": "6-digit numeric employee PIN" },
+        "roleTitle": { "type": "string", "description": "Job role or position title" },
+        "department": { "type": "string", "description": "Department or team name" },
+        "status": { "type": "string", "enum": ["ACTIVE", "ON_LEAVE", "INACTIVE"] },
+        "checkedIn": { "type": "boolean", "description": "Current shift check-in state" },
+        "lastCheckInAt": { "type": "string", "format": "date-time", "description": "Server timestamp of latest check-in" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp" }
+      },
+      "required": ["userId", "name", "pin", "roleTitle", "department", "status", "checkedIn", "createdAt", "updatedAt"]
+    },
+    "WorkTask": {
+      "title": "WorkTask",
+      "description": "An operational task assigned to staff or open for the team.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Workspace owner Firebase Auth UID" },
+        "title": { "type": "string", "description": "Short task title" },
+        "description": { "type": "string", "description": "Detailed task instructions" },
+        "assignedEmployeeId": { "type": "string", "description": "Assigned Employee document ID or empty string" },
+        "assignedEmployeeName": { "type": "string", "description": "Assigned Employee display name" },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "status": { "type": "string", "enum": ["OPEN", "IN_PROGRESS", "COMPLETED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp" }
+      },
+      "required": ["userId", "title", "description", "assignedEmployeeId", "assignedEmployeeName", "priority", "status", "createdAt", "updatedAt"]
+    },
+    "Notice": {
+      "title": "Notice",
+      "description": "A workspace announcement visible to employees and/or guests.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Workspace owner Firebase Auth UID" },
+        "title": { "type": "string", "description": "Notice headline" },
+        "message": { "type": "string", "description": "Announcement body" },
+        "audience": { "type": "string", "enum": ["ALL", "EMPLOYEES", "GUESTS"] },
+        "pinned": { "type": "boolean", "description": "Whether the notice is pinned" },
+        "authorLabel": { "type": "string", "description": "Author role label" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp" }
+      },
+      "required": ["userId", "title", "message", "audience", "pinned", "authorLabel", "createdAt", "updatedAt"]
+    },
+    "AttendanceLog": {
+      "title": "AttendanceLog",
+      "description": "Immutable check-in/check-out audit record for an employee shift.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Workspace owner Firebase Auth UID" },
+        "employeeId": { "type": "string", "description": "Employee document ID" },
+        "employeeName": { "type": "string", "description": "Employee display name" },
+        "action": { "type": "string", "enum": ["CHECK_IN", "CHECK_OUT"] },
+        "note": { "type": "string", "description": "Optional shift note" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of the attendance event" }
+      },
+      "required": ["userId", "employeeId", "employeeName", "action", "note", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Staff roster managed by the Admin for workspace userId"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/WorkTask" },
+      "description": "Operational tasks for workspace userId"
+    },
+    "/users/{userId}/notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/Notice" },
+      "description": "Announcements and bulletins for workspace userId"
+    },
+    "/users/{userId}/attendance/{logId}": {
+      "schema": { "$ref": "#/entities/AttendanceLog" },
+      "description": "Shift check-in and check-out logs for workspace userId"
+    }
+  }
+}

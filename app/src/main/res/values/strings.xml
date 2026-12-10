@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">LuluApp</string>
+    <string name="developer_credit">Developed by Nakul</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="switch_role">Switch Role</string>
+    <string name="role_admin">Admin</string>
+    <string name="role_employee">Employee</string>
+    <string name="role_guest">Guest</string>
+    <string name="admin_pin_prompt">Enter 10-digit Admin PIN</string>
+    <string name="employee_pin_prompt">Enter 6-digit Employee PIN</string>
+    <string name="guest_portal_title">Guest Portal</string>
+    <string name="enter_guest_portal">Enter as Guest</string>
+    <string name="retry">Retry</string>
+</resources>

@@ -1,0 +1,162 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidEmployee(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+             data.pin is string && data.pin.matches('^[0-9]{6}$') &&
+             data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 40 &&
+             data.department is string && data.department.size() >= 1 && data.department.size() <= 40 &&
+             data.status in ['ACTIVE', 'ON_LEAVE', 'INACTIVE'] &&
+             data.checkedIn is bool &&
+             (!('lastCheckInAt' in data) || (data.lastCheckInAt is timestamp && data.lastCheckInAt <= request.time)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWorkTask(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.description is string && data.description.size() <= 400 &&
+             data.assignedEmployeeId is string && data.assignedEmployeeId.size() <= 128 &&
+             data.assignedEmployeeName is string && data.assignedEmployeeName.size() <= 60 &&
+             data.priority in ['LOW', 'MEDIUM', 'HIGH'] &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'COMPLETED'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNotice(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.message is string && data.message.size() >= 2 && data.message.size() <= 500 &&
+             data.audience in ['ALL', 'EMPLOYEES', 'GUESTS'] &&
+             data.pinned is bool &&
+             data.authorLabel is string && data.authorLabel.size() >= 1 && data.authorLabel.size() <= 40 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAttendanceLog(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.employeeId is string && data.employeeId.size() >= 1 && data.employeeId.size() <= 128 &&
+             data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 60 &&
+             data.action in ['CHECK_IN', 'CHECK_OUT'] &&
+             data.note is string && data.note.size() <= 160 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      match /employees/{employeeId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(employeeId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(employeeId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'name', 'pin', 'roleTitle', 'department', 'status', 'checkedIn', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'pin', 'roleTitle', 'department', 'status', 'checkedIn', 'lastCheckInAt', 'createdAt', 'updatedAt']) &&
+                         isValidEmployee(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(employeeId) &&
+                         isValidEmployee(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'pin', 'roleTitle', 'department', 'status', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['checkedIn', 'lastCheckInAt', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['checkedIn', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(employeeId);
+      }
+
+      match /tasks/{taskId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(taskId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'title', 'description', 'assignedEmployeeId', 'assignedEmployeeName', 'priority', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'description', 'assignedEmployeeId', 'assignedEmployeeName', 'priority', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidWorkTask(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(taskId) &&
+                         isValidWorkTask(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'assignedEmployeeId', 'assignedEmployeeName', 'priority', 'status', 'updatedAt'])
+                         );
+
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /notices/{noticeId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(noticeId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(noticeId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'title', 'message', 'audience', 'pinned', 'authorLabel', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'message', 'audience', 'pinned', 'authorLabel', 'createdAt', 'updatedAt']) &&
+                         isValidNotice(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(noticeId) &&
+                         isValidNotice(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'audience', 'pinned', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(noticeId);
+      }
+
+      match /attendance/{logId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(logId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(logId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'employeeId', 'employeeName', 'action', 'note', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'employeeId', 'employeeName', 'action', 'note', 'createdAt']) &&
+                         isValidAttendanceLog(incoming());
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}
