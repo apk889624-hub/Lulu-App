@@ -35,7 +35,12 @@ service cloud.firestore {
              data.roleTitle is string && data.roleTitle.size() >= 1 && data.roleTitle.size() <= 40 &&
              data.department is string && data.department.size() >= 1 && data.department.size() <= 40 &&
              data.status in ['ACTIVE', 'ON_LEAVE', 'INACTIVE'] &&
+             (!('isActive' in data) || data.isActive is bool) &&
              data.checkedIn is bool &&
+             (!('profileSelfieUrl' in data) || data.profileSelfieUrl == null || (data.profileSelfieUrl is string && data.profileSelfieUrl.size() <= 50000)) &&
+             (!('isLocationSharingActive' in data) || data.isLocationSharingActive is bool) &&
+             (!('latitude' in data) || data.latitude == null || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90)) &&
+             (!('longitude' in data) || data.longitude == null || (data.longitude is number && data.longitude >= -180 && data.longitude <= 180)) &&
              (!('lastCheckInAt' in data) || (data.lastCheckInAt is timestamp && data.lastCheckInAt <= request.time)) &&
              data.createdAt is timestamp && data.createdAt <= request.time &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
@@ -82,7 +87,7 @@ service cloud.firestore {
                          isValidId(employeeId) &&
                          incoming().userId == userId &&
                          incoming().keys().hasAll(['userId', 'employeeCode', 'name', 'pin', 'roleTitle', 'department', 'status', 'checkedIn', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['userId', 'employeeCode', 'name', 'pin', 'roleTitle', 'department', 'status', 'checkedIn', 'lastCheckInAt', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'employeeCode', 'name', 'pin', 'roleTitle', 'department', 'status', 'isActive', 'checkedIn', 'profileSelfieUrl', 'isLocationSharingActive', 'latitude', 'longitude', 'lastCheckInAt', 'createdAt', 'updatedAt']) &&
                          isValidEmployee(incoming());
 
         allow update: if isOwner(userId) &&
@@ -91,9 +96,12 @@ service cloud.firestore {
                          incoming().userId == existing().userId &&
                          incoming().createdAt == existing().createdAt &&
                          (
-                           incoming().diff(existing()).affectedKeys().hasOnly(['employeeCode', 'name', 'pin', 'roleTitle', 'department', 'status', 'updatedAt']) ||
-                           incoming().diff(existing()).affectedKeys().hasOnly(['checkedIn', 'lastCheckInAt', 'updatedAt']) ||
-                           incoming().diff(existing()).affectedKeys().hasOnly(['checkedIn', 'updatedAt'])
+                           incoming().diff(existing()).affectedKeys().hasOnly(['employeeCode', 'name', 'pin', 'roleTitle', 'department', 'status', 'isActive', 'profileSelfieUrl', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['checkedIn', 'isActive', 'lastCheckInAt', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['checkedIn', 'isActive', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['profileSelfieUrl', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['isLocationSharingActive', 'latitude', 'longitude', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'updatedAt'])
                          );
 
         allow delete: if isOwner(userId) && isValidId(employeeId);

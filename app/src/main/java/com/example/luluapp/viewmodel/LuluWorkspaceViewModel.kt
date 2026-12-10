@@ -195,6 +195,10 @@ class LuluWorkspaceViewModel(
         _statusBanner.value = null
     }
 
+    fun showMessage(message: String) {
+        _statusBanner.value = message
+    }
+
     fun addEmployee(
         employeeCode: String,
         name: String,
@@ -202,6 +206,8 @@ class LuluWorkspaceViewModel(
         roleTitle: String,
         department: String,
         status: EmployeeStatus,
+        isActive: Boolean,
+        profileSelfieUrl: String?,
         onSuccess: () -> Unit
     ) {
         val cleanCode = employeeCode.trim()
@@ -223,7 +229,17 @@ class LuluWorkspaceViewModel(
             successMessage = if (bn) "কর্মচারী সফলভাবে যুক্ত হয়েছে।" else "Employee added successfully",
             onSuccess = onSuccess
         ) {
-            repository.addEmployee(currentUserId, cleanCode, name, pin, roleTitle, department, status)
+            repository.addEmployee(
+                userId = currentUserId,
+                employeeCode = cleanCode,
+                name = name,
+                pin = pin,
+                roleTitle = roleTitle,
+                department = department,
+                status = status,
+                isActive = isActive,
+                profileSelfieUrl = profileSelfieUrl
+            )
         }
     }
 
@@ -235,6 +251,8 @@ class LuluWorkspaceViewModel(
         roleTitle: String,
         department: String,
         status: EmployeeStatus,
+        isActive: Boolean,
+        profileSelfieUrl: String?,
         onSuccess: () -> Unit
     ) {
         val cleanCode = employeeCode.trim()
@@ -249,18 +267,67 @@ class LuluWorkspaceViewModel(
             return
         }
         runMutation(
-            successMessage = "Employee profile updated",
+            successMessage = if (bn) "কর্মচারীর তথ্য হালনাগাদ হয়েছে" else "Employee profile updated",
             onSuccess = onSuccess
         ) {
             repository.updateEmployee(
-                currentUserId,
-                employeeId,
-                cleanCode,
-                name,
-                pin,
-                roleTitle,
-                department,
-                status
+                userId = currentUserId,
+                employeeId = employeeId,
+                employeeCode = cleanCode,
+                name = name,
+                pin = pin,
+                roleTitle = roleTitle,
+                department = department,
+                status = status,
+                isActive = isActive,
+                profileSelfieUrl = profileSelfieUrl
+            )
+        }
+    }
+
+    fun toggleEmployeeActive(employeeId: String, isActive: Boolean) {
+        val bn = _isBengali.value
+        val msg = if (isActive) {
+            if (bn) "স্ট্যাটাস সক্রিয় করা হয়েছে" else "Status set to Active"
+        } else {
+            if (bn) "স্ট্যাটাস নিষ্ক্রিয় করা হয়েছে" else "Status set to Inactive"
+        }
+        runMutation(successMessage = msg) {
+            repository.updateEmployeeActiveState(currentUserId, employeeId, isActive)
+        }
+    }
+
+    fun updateEmployeeSelfie(employeeId: String, profileSelfieUrl: String?) {
+        val bn = _isBengali.value
+        val msg = if (profileSelfieUrl.isNullOrBlank()) {
+            if (bn) "সেলফি মুছে ফেলা হয়েছে" else "Profile selfie removed"
+        } else {
+            if (bn) "সেলফি সংরক্ষণ করা হয়েছে" else "Profile selfie updated"
+        }
+        runMutation(successMessage = msg) {
+            repository.updateEmployeeSelfie(currentUserId, employeeId, profileSelfieUrl)
+        }
+    }
+
+    fun updateEmployeeLocation(
+        employeeId: String,
+        isSharingActive: Boolean,
+        latitude: Double?,
+        longitude: Double?
+    ) {
+        val bn = _isBengali.value
+        val msg = if (isSharingActive) {
+            if (bn) "লাইভ লোকেশন শেয়ারিং চালু হয়েছে" else "Location sharing updated"
+        } else {
+            if (bn) "লোকেশন শেয়ারিং বন্ধ হয়েছে" else "Location sharing paused"
+        }
+        runMutation(successMessage = msg) {
+            repository.updateEmployeeLocation(
+                userId = currentUserId,
+                employeeId = employeeId,
+                isSharingActive = isSharingActive,
+                latitude = latitude,
+                longitude = longitude
             )
         }
     }

@@ -1,8 +1,11 @@
 package com.example.luluapp.ui.screens
 
+import android.Manifest
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.automirrored.outlined.Login
@@ -28,7 +30,11 @@ import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -39,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -48,10 +55,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -66,9 +74,16 @@ import com.example.luluapp.model.TaskStatus
 import com.example.luluapp.model.UiState
 import com.example.luluapp.model.WorkTask
 import com.example.luluapp.ui.components.DeveloperCredit
+import com.example.luluapp.ui.components.EmployeeAvatar
 import com.example.luluapp.ui.components.EmptyStateCard
 import com.example.luluapp.ui.components.StatusPill
 import com.example.luluapp.ui.components.formatTimestamp
+import com.example.luluapp.util.bitmapToProfileDataUri
+import com.example.luluapp.util.fetchCurrentCoordinates
+import com.example.luluapp.util.hasLocationPermission
+import com.example.luluapp.util.uriToProfileDataUri
+import com.example.ui.theme.JetBrainsMonoFontFamily
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,10 +97,16 @@ fun EmployeePortalScreen(
     isMutating: Boolean,
     onLockPortal: () -> Unit,
     onRecordAttendance: (Employee, AttendanceAction, String) -> Unit,
-    onUpdateTaskStatus: (String, TaskStatus) -> Unit
+    onUpdateTaskStatus: (String, TaskStatus) -> Unit,
+    onToggleActive: (String, Boolean) -> Unit,
+    onUpdateSelfie: (String, String?) -> Unit,
+    onUpdateLocation: (String, Boolean, Double?, Double?) -> Unit,
+    onShowMessage: (String) -> Unit
 ) {
     BackHandler { onLockPortal() }
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val employee = (employeesState as? UiState.Success)?.data?.firstOrNull { it.id == employeeId }
     val allTasks = (tasksState as? UiState.Success)?.data.orEmpty()
     val myTasks = allTasks.filter {
@@ -99,6 +120,69 @@ fun EmployeePortalScreen(
     }
 
     var shiftNote by remember { mutableStateOf("") }
+    var isFetchingLocation by remember { mutableStateOf(false) }
+
+    fun captureAndShareLocation(targetEmployeeId: String) {
+        scope.launch {
+            isFetchingLocation = true
+            val coords = fetchCurrentCoordinates(context)
+            isFetchingLocation = false
+            if (coords != null) {
+                onUpdateLocation(targetEmployeeId, true, coords.first, coords.second)
+            } else {
+                onShowMessage(
+                    if (isBengali) {
+                        "লোকেশন পাওয়া যায়নি। ডিভাইসের Location চালু করে আবার চেষ্টা করুন।"
+                    } else {
+                        "Location unavailable. Enable device location and try again."
+                    }
+                )
+            }
+        }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val emp = employee ?: return@rememberLauncherForActivityResult
+        if (granted) {
+            captureAndShareLocation(emp.id)
+        } else {
+            onShowMessage(
+                if (isBengali) "লোকেশন শেয়ার করার জন্য অনুমতি প্রয়োজন।"
+                else "Location permission is required to share coordinates."
+            )
+        }
+    }
+
+    val selfieCameraLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicturePreview()
+    ) { bitmap ->
+        val emp = employee ?: return@rememberLauncherForActivityResult
+        if (bitmap != null) {
+            val dataUri = bitmapToProfileDataUri(bitmap)
+            onUpdateSelfie(emp.id, dataUri)
+        }
+    }
+
+    val selfiePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        val emp = employee ?: return@rememberLauncherForActivityResult
+        if (uri != null) {
+            scope.launch {
+                val dataUri = uriToProfileDataUri(context, uri)
+                if (dataUri != null) {
+                    onUpdateSelfie(emp.id, dataUri)
+                } else {
+                    onShowMessage(
+                        if (isBengali) "ছবি প্রক্রিয়া করা যায়নি।"
+                        else "Could not process selected photo."
+                    )
+                }
+            }
+        }
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -171,7 +255,7 @@ fun EmployeePortalScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // Employee Identity Summary Card
+                    // Employee Identity & Selfie Card
                     item {
                         val codeLabel = employee.employeeCode.ifBlank { employee.id.take(6) }
                         Card(
@@ -183,17 +267,211 @@ fun EmployeePortalScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Text(
-                                    text = if (isBengali) "পূর্ণ নাম: ${employee.name}" else "Full Name: ${employee.name}",
-                                    style = MaterialTheme.typography.titleMedium
-                                )
-                                Text(
-                                    text = if (isBengali) "এমপ্লয়ি আইডি: $codeLabel" else "Employee ID: $codeLabel",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    EmployeeAvatar(
+                                        name = employee.name,
+                                        selfieUrl = employee.profileSelfieUrl,
+                                        size = 58.dp
+                                    )
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    ) {
+                                        Text(
+                                            text = if (isBengali) "পূর্ণ নাম: ${employee.name}" else "Full Name: ${employee.name}",
+                                            style = MaterialTheme.typography.titleMedium
+                                        )
+                                        Text(
+                                            text = if (isBengali) "এমপ্লয়ি আইডি: $codeLabel" else "Employee ID: $codeLabel",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    StatusPill(
+                                        label = if (employee.isActive || employee.checkedIn) {
+                                            if (isBengali) "সক্রিয়" else "Active"
+                                        } else {
+                                            if (isBengali) "নিষ্ক্রিয়" else "Inactive"
+                                        },
+                                        containerColor = if (employee.isActive || employee.checkedIn) {
+                                            MaterialTheme.colorScheme.secondaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceVariant
+                                        },
+                                        contentColor = if (employee.isActive || employee.checkedIn) {
+                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        }
+                                    )
+                                }
+
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    OutlinedButton(
+                                        onClick = { selfieCameraLauncher.launch(null) },
+                                        enabled = !isMutating,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("take_selfie_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.PhotoCamera,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(if (isBengali) "সেলফি তুলুন" else "Take Selfie")
+                                    }
+                                    OutlinedButton(
+                                        onClick = {
+                                            selfiePickerLauncher.launch(
+                                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                            )
+                                        },
+                                        enabled = !isMutating,
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("pick_selfie_button")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.PhotoLibrary,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(if (isBengali) "গ্যালারি" else "Gallery")
+                                    }
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = if (isBengali) "সক্রিয় স্ট্যাটাস (Active)" else "Active Availability",
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    Switch(
+                                        checked = employee.isActive,
+                                        onCheckedChange = { active ->
+                                            onToggleActive(employee.id, active)
+                                        },
+                                        enabled = !isMutating
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    // Live Location Sharing Card
+                    item {
+                        Card(
+                            shape = MaterialTheme.shapes.medium,
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.LocationOn,
+                                            contentDescription = null,
+                                            tint = if (employee.isLocationSharingActive) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            }
+                                        )
+                                        Column {
+                                            Text(
+                                                text = if (isBengali) "লাইভ লোকেশন শেয়ারিং" else "Live Location Sharing",
+                                                style = MaterialTheme.typography.titleSmall
+                                            )
+                                            Text(
+                                                text = if (employee.isLocationSharingActive) {
+                                                    if (isBengali) "অ্যাডমিন প্যানেলে লোকেশন দৃশ্যমান" else "Sharing coordinates with Admin"
+                                                } else {
+                                                    if (isBengali) "লোকেশন শেয়ারিং বন্ধ আছে" else "Location sharing paused"
+                                                },
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                    Switch(
+                                        checked = employee.isLocationSharingActive,
+                                        onCheckedChange = { enable ->
+                                            if (enable) {
+                                                if (hasLocationPermission(context)) {
+                                                    captureAndShareLocation(employee.id)
+                                                } else {
+                                                    locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                                                }
+                                            } else {
+                                                onUpdateLocation(employee.id, false, null, null)
+                                            }
+                                        },
+                                        enabled = !isMutating && !isFetchingLocation
+                                    )
+                                }
+
+                                if (employee.isLocationSharingActive && employee.latitude != null && employee.longitude != null) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = "Lat: ${"%.5f".format(employee.latitude)}  Lon: ${"%.5f".format(employee.longitude)}",
+                                            fontFamily = JetBrainsMonoFontFamily,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        TextButton(
+                                            onClick = {
+                                                if (hasLocationPermission(context)) {
+                                                    captureAndShareLocation(employee.id)
+                                                } else {
+                                                    locationPermissionLauncher.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                                                }
+                                            },
+                                            enabled = !isMutating && !isFetchingLocation
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.MyLocation,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(if (isBengali) "আপডেট" else "Refresh")
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

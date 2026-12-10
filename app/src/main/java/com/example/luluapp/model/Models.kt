@@ -4,6 +4,7 @@ import androidx.annotation.Keep
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.IgnoreExtraProperties
+import com.google.firebase.firestore.PropertyName
 import com.google.firebase.firestore.ServerTimestamp
 
 object AppConfig {
@@ -83,7 +84,14 @@ data class Employee(
     val roleTitle: String = "Staff",
     val department: String = "Operations",
     val status: String = EmployeeStatus.ACTIVE.name,
+    @get:PropertyName("isActive")
+    val isActive: Boolean = false,
     val checkedIn: Boolean = false,
+    val profileSelfieUrl: String? = null,
+    @get:PropertyName("isLocationSharingActive")
+    val isLocationSharingActive: Boolean = false,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
     @ServerTimestamp val lastCheckInAt: Timestamp? = null,
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null

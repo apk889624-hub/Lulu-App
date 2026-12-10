@@ -183,7 +183,11 @@ private fun AuthenticatedWorkspace(
                     isMutating = isMutating,
                     onLockPortal = viewModel::lockPortal,
                     onRecordAttendance = viewModel::recordAttendance,
-                    onUpdateTaskStatus = viewModel::updateTaskStatus
+                    onUpdateTaskStatus = viewModel::updateTaskStatus,
+                    onToggleActive = viewModel::toggleEmployeeActive,
+                    onUpdateSelfie = viewModel::updateEmployeeSelfie,
+                    onUpdateLocation = viewModel::updateEmployeeLocation,
+                    onShowMessage = viewModel::showMessage
                 )
             }
 

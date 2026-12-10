@@ -1,5 +1,8 @@
 package com.example.luluapp.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,12 +10,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Casino
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -25,7 +30,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -33,9 +40,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -43,6 +52,9 @@ import com.example.luluapp.model.Employee
 import com.example.luluapp.model.EmployeeStatus
 import com.example.luluapp.model.NoticeAudience
 import com.example.luluapp.model.TaskPriority
+import com.example.luluapp.ui.components.EmployeeAvatar
+import com.example.luluapp.util.uriToProfileDataUri
+import kotlinx.coroutines.launch
 import kotlin.random.Random
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -59,9 +71,13 @@ fun EmployeeFormDialog(
         pin: String,
         roleTitle: String,
         department: String,
-        status: EmployeeStatus
+        status: EmployeeStatus,
+        isActive: Boolean,
+        profileSelfieUrl: String?
     ) -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var employeeCode by remember {
         mutableStateOf(initialEmployee?.employeeCode?.ifBlank { suggestedEmployeeCode } ?: suggestedEmployeeCode)
     }
@@ -74,7 +90,24 @@ fun EmployeeFormDialog(
             initialEmployee?.let { EmployeeStatus.fromRaw(it.status) } ?: EmployeeStatus.ACTIVE
         )
     }
+    var isActive by remember { mutableStateOf(initialEmployee?.isActive ?: false) }
+    var profileSelfieUrl by remember { mutableStateOf(initialEmployee?.profileSelfieUrl.orEmpty()) }
     var validationError by remember { mutableStateOf<String?>(null) }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val dataUri = uriToProfileDataUri(context, uri)
+                if (dataUri != null) {
+                    profileSelfieUrl = dataUri
+                } else {
+                    validationError = if (isBengali) "ছবি প্রক্রিয়া করা যায়নি।" else "Could not process selected photo."
+                }
+            }
+        }
+    }
 
     AlertDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
@@ -189,6 +222,66 @@ fun EmployeeFormDialog(
                     }
                 }
 
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    EmployeeAvatar(
+                        name = name.ifBlank { "Staff" },
+                        selfieUrl = profileSelfieUrl.ifBlank { null },
+                        size = 48.dp
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            photoPickerLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.PhotoCamera,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(if (isBengali) "সেলফি / ছবি বাছাই" else "Pick Selfie Photo")
+                    }
+                }
+
+                OutlinedTextField(
+                    value = if (profileSelfieUrl.startsWith("data:image/")) "" else profileSelfieUrl,
+                    onValueChange = { profileSelfieUrl = it.take(512) },
+                    label = { Text(if (isBengali) "প্রোফাইল সেলফি URL (ঐচ্ছিক)" else "Profile Selfie URL (Optional)") },
+                    placeholder = {
+                        if (profileSelfieUrl.startsWith("data:image/")) {
+                            Text(if (isBengali) "ছবি সংযুক্ত আছে" else "Photo attached")
+                        } else {
+                            Text("https://...")
+                        }
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = if (isBengali) "সক্রিয় কর্মচারী (Active)" else "Active Status (isActive)",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Switch(
+                        checked = isActive,
+                        onCheckedChange = { isActive = it }
+                    )
+                }
+
                 if (validationError != null) {
                     Text(
                         text = validationError ?: "",
@@ -208,7 +301,16 @@ fun EmployeeFormDialog(
                         cleanCode.isEmpty() -> validationError = if (isBengali) "ত্রুটি: এমপ্লয়ি আইডি লিখুন।" else "Enter an Employee ID."
                         cleanName.length < 2 -> validationError = if (isBengali) "ত্রুটি: নাম কমপক্ষে ২ অক্ষরের হতে হবে।" else "Enter a name with at least 2 characters."
                         !cleanPin.matches(Regex("^[0-9]{6}$")) -> validationError = if (isBengali) "ত্রুটি: পিন অবশ্যই ৬ ডিজিটের হতে হবে।" else "PIN must be exactly 6 digits."
-                        else -> onConfirm(cleanCode, cleanName, cleanPin, roleTitle, department, status)
+                        else -> onConfirm(
+                            cleanCode,
+                            cleanName,
+                            cleanPin,
+                            roleTitle,
+                            department,
+                            status,
+                            isActive,
+                            profileSelfieUrl.trim().ifBlank { null }
+                        )
                     }
                 },
                 enabled = !isSaving,

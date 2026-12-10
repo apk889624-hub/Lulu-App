@@ -12,7 +12,12 @@
         "roleTitle": { "type": "string", "description": "Job role or position title" },
         "department": { "type": "string", "description": "Department or team name" },
         "status": { "type": "string", "enum": ["ACTIVE", "ON_LEAVE", "INACTIVE"] },
+        "isActive": { "type": "boolean", "description": "Whether the employee is currently active" },
         "checkedIn": { "type": "boolean", "description": "Current shift check-in state" },
+        "profileSelfieUrl": { "type": "string", "description": "Profile selfie image URL or compact data URI" },
+        "isLocationSharingActive": { "type": "boolean", "description": "Whether live location sharing is enabled" },
+        "latitude": { "type": "number", "description": "Latest shared latitude coordinate" },
+        "longitude": { "type": "number", "description": "Latest shared longitude coordinate" },
         "lastCheckInAt": { "type": "string", "format": "date-time", "description": "Server timestamp of latest check-in" },
         "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp" },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp" }

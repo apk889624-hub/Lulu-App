@@ -97,7 +97,7 @@ test("Owner employee CRUD: valid create, partial updates, and validation rejecti
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const created = new Date(Date.now() - 10000);
 
-  // Valid create (no @DocumentId `id` field, optional `lastCheckInAt` omitted)
+  // Valid create with new active, selfie, and location fields
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).collection("employees").doc("emp_1").set({
       userId: ALICE_UID,
@@ -107,7 +107,12 @@ test("Owner employee CRUD: valid create, partial updates, and validation rejecti
       roleTitle: "Supervisor",
       department: "Floor",
       status: "ACTIVE",
+      isActive: true,
       checkedIn: false,
+      profileSelfieUrl: null,
+      isLocationSharingActive: false,
+      latitude: null,
+      longitude: null,
       createdAt: created,
       updatedAt: created,
     })
@@ -127,7 +132,36 @@ test("Owner employee CRUD: valid create, partial updates, and validation rejecti
       roleTitle: "Manager",
       department: "Operations",
       status: "ON_LEAVE",
+      isActive: false,
       updatedAt: new Date(Date.now() - 2000),
+    })
+  );
+
+  // Partial selfie update
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("employees").doc("emp_1").update({
+      profileSelfieUrl: "data:image/jpeg;base64,abc123",
+      updatedAt: new Date(Date.now() - 1500),
+    })
+  );
+
+  // Partial live location sharing update
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("employees").doc("emp_1").update({
+      isLocationSharingActive: true,
+      latitude: 22.5726,
+      longitude: 88.3639,
+      updatedAt: new Date(Date.now() - 1200),
+    })
+  );
+
+  // Reject out-of-range coordinates
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("employees").doc("emp_1").update({
+      isLocationSharingActive: true,
+      latitude: 120.0,
+      longitude: 88.3639,
+      updatedAt: new Date(Date.now() - 1100),
     })
   );
 
@@ -135,6 +169,7 @@ test("Owner employee CRUD: valid create, partial updates, and validation rejecti
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).collection("employees").doc("emp_1").update({
       checkedIn: true,
+      isActive: true,
       lastCheckInAt: new Date(Date.now() - 1000),
       updatedAt: new Date(Date.now() - 1000),
     })
@@ -144,6 +179,7 @@ test("Owner employee CRUD: valid create, partial updates, and validation rejecti
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).collection("employees").doc("emp_1").update({
       checkedIn: false,
+      isActive: false,
       updatedAt: new Date(Date.now() - 500),
     })
   );

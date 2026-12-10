@@ -55,6 +55,7 @@ import com.example.luluapp.model.Notice
 import com.example.luluapp.model.NoticeAudience
 import com.example.luluapp.model.UiState
 import com.example.luluapp.ui.components.DeveloperCredit
+import com.example.luluapp.ui.components.EmployeeAvatar
 import com.example.luluapp.ui.components.EmptyStateCard
 import com.example.luluapp.ui.components.StatusPill
 import com.example.luluapp.ui.components.formatTimestamp
@@ -74,7 +75,7 @@ fun GuestPortalScreen(
     val publicNotices = (noticesState as? UiState.Success)?.data.orEmpty()
         .filter { it.audience == NoticeAudience.ALL.name || it.audience == NoticeAudience.GUESTS.name }
 
-    val onDutyCount = publicStaff.count { it.checkedIn }
+    val onDutyCount = publicStaff.count { it.checkedIn || it.isActive }
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
@@ -265,19 +266,11 @@ fun GuestPortalScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.primaryContainer),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = member.name.take(2).uppercase(),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                }
+                                EmployeeAvatar(
+                                    name = member.name,
+                                    selfieUrl = member.profileSelfieUrl,
+                                    size = 40.dp
+                                )
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = member.name,
@@ -289,18 +282,19 @@ fun GuestPortalScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
+                                val onDuty = member.checkedIn || member.isActive
                                 StatusPill(
-                                    label = if (member.checkedIn) {
+                                    label = if (onDuty) {
                                         if (isBengali) "ডিউটিতে" else "On Duty"
                                     } else {
                                         if (isBengali) "উপলব্ধ" else "Available"
                                     },
-                                    containerColor = if (member.checkedIn) {
+                                    containerColor = if (onDuty) {
                                         MaterialTheme.colorScheme.secondaryContainer
                                     } else {
                                         MaterialTheme.colorScheme.surfaceVariant
                                     },
-                                    contentColor = if (member.checkedIn) {
+                                    contentColor = if (onDuty) {
                                         MaterialTheme.colorScheme.onSecondaryContainer
                                     } else {
                                         MaterialTheme.colorScheme.onSurfaceVariant

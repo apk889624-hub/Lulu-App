@@ -135,7 +135,9 @@ class WorkspaceRepository(
         pin: String,
         roleTitle: String,
         department: String,
-        status: EmployeeStatus
+        status: EmployeeStatus,
+        isActive: Boolean = false,
+        profileSelfieUrl: String? = null
     ): Result<Unit> {
         var docPath = "users/$userId/employees"
         return try {
@@ -145,13 +147,14 @@ class WorkspaceRepository(
             val cleanPin = pin.trim()
             val cleanRole = roleTitle.trim().ifBlank { "Staff" }.take(40)
             val cleanDept = department.trim().ifBlank { "Operations" }.take(40)
+            val cleanSelfie = profileSelfieUrl?.trim()?.take(48000)?.ifBlank { null }
             require(cleanCode.length in 1..32) { "Employee ID must be 1 to 32 characters." }
             require(cleanName.length in 2..60) { "Employee name must be 2 to 60 characters." }
             require(cleanPin.matches(Regex("^[0-9]{6}$"))) { "Employee PIN must be exactly 6 digits." }
 
             val docRef = userDoc(uid).collection("employees").document()
             docPath = docRef.path
-            val payload = mapOf(
+            val payload = hashMapOf<String, Any?>(
                 "userId" to uid,
                 "employeeCode" to cleanCode,
                 "name" to cleanName,
@@ -159,7 +162,12 @@ class WorkspaceRepository(
                 "roleTitle" to cleanRole,
                 "department" to cleanDept,
                 "status" to status.name,
+                "isActive" to isActive,
                 "checkedIn" to false,
+                "profileSelfieUrl" to cleanSelfie,
+                "isLocationSharingActive" to false,
+                "latitude" to null,
+                "longitude" to null,
                 "createdAt" to FieldValue.serverTimestamp(),
                 "updatedAt" to FieldValue.serverTimestamp()
             )
@@ -181,7 +189,9 @@ class WorkspaceRepository(
         pin: String,
         roleTitle: String,
         department: String,
-        status: EmployeeStatus
+        status: EmployeeStatus,
+        isActive: Boolean,
+        profileSelfieUrl: String?
     ): Result<Unit> {
         var docPath = "users/$userId/employees/$employeeId"
         return try {
@@ -192,6 +202,7 @@ class WorkspaceRepository(
             val cleanPin = pin.trim()
             val cleanRole = roleTitle.trim().ifBlank { "Staff" }.take(40)
             val cleanDept = department.trim().ifBlank { "Operations" }.take(40)
+            val cleanSelfie = profileSelfieUrl?.trim()?.take(48000)?.ifBlank { null }
             require(cleanCode.length in 1..32) { "Employee ID must be 1 to 32 characters." }
             require(cleanName.length in 2..60) { "Employee name must be 2 to 60 characters." }
             require(cleanPin.matches(Regex("^[0-9]{6}$"))) { "Employee PIN must be exactly 6 digits." }
@@ -199,16 +210,104 @@ class WorkspaceRepository(
             val docRef = userDoc(uid).collection("employees").document(employeeId)
             docPath = docRef.path
             docRef.update(
-                mapOf(
+                hashMapOf<String, Any?>(
                     "employeeCode" to cleanCode,
                     "name" to cleanName,
                     "pin" to cleanPin,
                     "roleTitle" to cleanRole,
                     "department" to cleanDept,
                     "status" to status.name,
+                    "isActive" to isActive,
+                    "profileSelfieUrl" to cleanSelfie,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateEmployeeActiveState(
+        userId: String,
+        employeeId: String,
+        isActive: Boolean
+    ): Result<Unit> {
+        val docPath = "users/$userId/employees/$employeeId"
+        return try {
+            val uid = requireUserId(userId)
+            require(employeeId.isNotBlank()) { "Employee ID is required." }
+            userDoc(uid).collection("employees").document(employeeId)
+                .update(
+                    mapOf(
+                        "isActive" to isActive,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateEmployeeSelfie(
+        userId: String,
+        employeeId: String,
+        profileSelfieUrl: String?
+    ): Result<Unit> {
+        val docPath = "users/$userId/employees/$employeeId"
+        return try {
+            val uid = requireUserId(userId)
+            require(employeeId.isNotBlank()) { "Employee ID is required." }
+            val cleanSelfie = profileSelfieUrl?.trim()?.take(48000)?.ifBlank { null }
+            userDoc(uid).collection("employees").document(employeeId)
+                .update(
+                    hashMapOf<String, Any?>(
+                        "profileSelfieUrl" to cleanSelfie,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateEmployeeLocation(
+        userId: String,
+        employeeId: String,
+        isSharingActive: Boolean,
+        latitude: Double?,
+        longitude: Double?
+    ): Result<Unit> {
+        val docPath = "users/$userId/employees/$employeeId"
+        return try {
+            val uid = requireUserId(userId)
+            require(employeeId.isNotBlank()) { "Employee ID is required." }
+            if (latitude != null) {
+                require(latitude in -90.0..90.0) { "Latitude must be between -90 and 90." }
+            }
+            if (longitude != null) {
+                require(longitude in -180.0..180.0) { "Longitude must be between -180 and 180." }
+            }
+            userDoc(uid).collection("employees").document(employeeId)
+                .update(
+                    hashMapOf<String, Any?>(
+                        "isLocationSharingActive" to isSharingActive,
+                        "latitude" to if (isSharingActive) latitude else null,
+                        "longitude" to if (isSharingActive) longitude else null,
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -252,12 +351,14 @@ class WorkspaceRepository(
             val empUpdate = if (action == AttendanceAction.CHECK_IN) {
                 mapOf(
                     "checkedIn" to true,
+                    "isActive" to true,
                     "lastCheckInAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             } else {
                 mapOf(
                     "checkedIn" to false,
+                    "isActive" to false,
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
             }

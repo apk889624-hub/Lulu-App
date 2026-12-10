@@ -55,7 +55,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.Dp
+import coil.compose.AsyncImage
 import com.example.R
+import com.example.luluapp.util.decodeProfileDataUri
 import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.google.firebase.Timestamp
 import java.text.SimpleDateFormat
@@ -76,6 +83,55 @@ fun DeveloperCredit(modifier: Modifier = Modifier) {
             fontWeight = FontWeight.Light,
             letterSpacing = 0.4.sp
         )
+    }
+}
+
+@Composable
+fun EmployeeAvatar(
+    name: String,
+    selfieUrl: String?,
+    size: Dp = 44.dp,
+    modifier: Modifier = Modifier
+) {
+    val cleanUrl = selfieUrl?.trim().orEmpty()
+    val dataBitmap = remember(cleanUrl) {
+        val bytes = decodeProfileDataUri(cleanUrl) ?: return@remember null
+        runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }.getOrNull()
+    }
+
+    Box(
+        modifier = modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        when {
+            dataBitmap != null -> {
+                Image(
+                    bitmap = dataBitmap,
+                    contentDescription = "$name profile selfie",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
+            cleanUrl.startsWith("http://", ignoreCase = true) ||
+                cleanUrl.startsWith("https://", ignoreCase = true) -> {
+                AsyncImage(
+                    model = cleanUrl,
+                    contentDescription = "$name profile selfie",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize()
+                )
+            }
+            else -> {
+                Text(
+                    text = name.trim().take(2).uppercase().ifBlank { "EM" },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+        }
     }
 }
 

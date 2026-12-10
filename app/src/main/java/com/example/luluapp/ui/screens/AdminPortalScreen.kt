@@ -35,7 +35,10 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.History
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Visibility
@@ -73,6 +76,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -90,6 +94,7 @@ import com.example.luluapp.model.TaskStatus
 import com.example.luluapp.model.UiState
 import com.example.luluapp.model.WorkTask
 import com.example.luluapp.ui.components.DeveloperCredit
+import com.example.luluapp.ui.components.EmployeeAvatar
 import com.example.luluapp.ui.components.EmptyStateCard
 import com.example.luluapp.ui.components.MetricTile
 import com.example.luluapp.ui.components.StatusPill
@@ -113,8 +118,8 @@ fun AdminPortalScreen(
     attendanceState: UiState<List<AttendanceLog>>,
     isMutating: Boolean,
     onLockPortal: () -> Unit,
-    onAddEmployee: (String, String, String, String, String, EmployeeStatus, () -> Unit) -> Unit,
-    onUpdateEmployee: (String, String, String, String, String, String, EmployeeStatus, () -> Unit) -> Unit,
+    onAddEmployee: (String, String, String, String, String, EmployeeStatus, Boolean, String?, () -> Unit) -> Unit,
+    onUpdateEmployee: (String, String, String, String, String, String, EmployeeStatus, Boolean, String?, () -> Unit) -> Unit,
     onDeleteEmployee: (String) -> Unit,
     onAddTask: (String, String, Employee?, TaskPriority, () -> Unit) -> Unit,
     onUpdateTaskStatus: (String, TaskStatus) -> Unit,
@@ -313,14 +318,14 @@ fun AdminPortalScreen(
             isBengali = isBengali,
             isSaving = isMutating,
             onDismiss = { showEmployeeDialog = false },
-            onConfirm = { employeeCode, name, pin, roleTitle, department, status ->
+            onConfirm = { employeeCode, name, pin, roleTitle, department, status, isActive, profileSelfieUrl ->
                 val target = editingEmployee
                 if (target == null) {
-                    onAddEmployee(employeeCode, name, pin, roleTitle, department, status) {
+                    onAddEmployee(employeeCode, name, pin, roleTitle, department, status, isActive, profileSelfieUrl) {
                         showEmployeeDialog = false
                     }
                 } else {
-                    onUpdateEmployee(target.id, employeeCode, name, pin, roleTitle, department, status) {
+                    onUpdateEmployee(target.id, employeeCode, name, pin, roleTitle, department, status, isActive, profileSelfieUrl) {
                         showEmployeeDialog = false
                     }
                 }
@@ -393,8 +398,9 @@ private fun AdminOverviewTab(
     val tasks = (tasksState as? UiState.Success)?.data.orEmpty()
     val notices = (noticesState as? UiState.Success)?.data.orEmpty()
 
-    val checkedInCount = employees.count { it.checkedIn }
+    val checkedInCount = employees.count { it.checkedIn || it.isActive }
     val activeCount = employees.count { EmployeeStatus.fromRaw(it.status) == EmployeeStatus.ACTIVE }
+    val sharingLocationCount = employees.count { it.isLocationSharingActive && it.latitude != null && it.longitude != null }
     val openTasksCount = tasks.count { it.status != TaskStatus.COMPLETED.name }
     val completedTasksCount = tasks.count { it.status == TaskStatus.COMPLETED.name }
 
@@ -416,9 +422,9 @@ private fun AdminOverviewTab(
                     modifier = Modifier.weight(1f)
                 )
                 MetricTile(
-                    title = "On Shift Now",
+                    title = "On Shift / Active",
                     value = checkedInCount.toString(),
-                    subtitle = "Checked-in staff",
+                    subtitle = "$sharingLocationCount sharing GPS",
                     icon = Icons.Outlined.Badge,
                     accentColor = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.weight(1f)
@@ -629,8 +635,10 @@ private fun EmployeeCard(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val context = LocalContext.current
     var showPin by remember { mutableStateOf(false) }
     val status = EmployeeStatus.fromRaw(employee.status)
+    val isCurrentlyActive = employee.isActive || employee.checkedIn
 
     Card(
         shape = MaterialTheme.shapes.medium,
@@ -646,19 +654,11 @@ private fun EmployeeCard(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = employee.name.take(2).uppercase(),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                }
+                EmployeeAvatar(
+                    name = employee.name,
+                    selfieUrl = employee.profileSelfieUrl,
+                    size = 46.dp
+                )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = employee.name,
@@ -676,15 +676,15 @@ private fun EmployeeCard(
                     )
                 }
                 StatusPill(
-                    label = if (employee.checkedIn) "On Shift" else status.label,
-                    containerColor = if (employee.checkedIn) {
+                    label = if (isCurrentlyActive) "Active" else status.label,
+                    containerColor = if (isCurrentlyActive) {
                         MaterialTheme.colorScheme.secondaryContainer
                     } else if (status == EmployeeStatus.ACTIVE) {
                         MaterialTheme.colorScheme.primaryContainer
                     } else {
                         MaterialTheme.colorScheme.surfaceVariant
                     },
-                    contentColor = if (employee.checkedIn) {
+                    contentColor = if (isCurrentlyActive) {
                         MaterialTheme.colorScheme.onSecondaryContainer
                     } else if (status == EmployeeStatus.ACTIVE) {
                         MaterialTheme.colorScheme.onPrimaryContainer
@@ -692,6 +692,40 @@ private fun EmployeeCard(
                         MaterialTheme.colorScheme.onSurfaceVariant
                     }
                 )
+            }
+
+            if (employee.isLocationSharingActive && employee.latitude != null && employee.longitude != null) {
+                val lat = employee.latitude
+                val lon = employee.longitude
+                Surface(
+                    onClick = {
+                        val mapUri = Uri.parse("geo:$lat,$lon?q=$lat,$lon(${Uri.encode(employee.name)})")
+                        val intent = Intent(Intent.ACTION_VIEW, mapUri)
+                        runCatching { context.startActivity(intent) }
+                    },
+                    shape = MaterialTheme.shapes.small,
+                    color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.LocationOn,
+                            contentDescription = "Live location",
+                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Live GPS: ${"%.4f".format(lat)}, ${"%.4f".format(lon)}",
+                            fontFamily = JetBrainsMonoFontFamily,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                    }
+                }
             }
 
             Row(
