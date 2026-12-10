@@ -106,6 +106,7 @@ private enum class AdminTab(val label: String, val icon: ImageVector) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminPortalScreen(
+    isBengali: Boolean,
     employeesState: UiState<List<Employee>>,
     tasksState: UiState<List<WorkTask>>,
     noticesState: UiState<List<Notice>>,
@@ -149,7 +150,7 @@ fun AdminPortalScreen(
                     title = {
                         Column {
                             Text(
-                                text = "Admin Console",
+                                text = if (isBengali) "Lulu App - অ্যাডমিন প্যানেল" else "Admin Console",
                                 style = MaterialTheme.typography.titleLarge
                             )
                             Text(
@@ -173,7 +174,7 @@ fun AdminPortalScreen(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(stringResource(R.string.switch_role))
+                            Text(if (isBengali) "লগআউট" else stringResource(R.string.switch_role))
                         }
                     }
                 )
@@ -274,7 +275,12 @@ fun AdminPortalScreen(
                                 onQuickAddNotice = { showNoticeDialog = true }
                             )
                             AdminTab.STAFF -> AdminStaffTab(
+                                isBengali = isBengali,
                                 employeesState = employeesState,
+                                onAdd = {
+                                    editingEmployee = null
+                                    showEmployeeDialog = true
+                                },
                                 onEdit = {
                                     editingEmployee = it
                                     showEmployeeDialog = true
@@ -304,6 +310,7 @@ fun AdminPortalScreen(
         EmployeeFormDialog(
             initialEmployee = editingEmployee,
             suggestedEmployeeCode = suggestedCode,
+            isBengali = isBengali,
             isSaving = isMutating,
             onDismiss = { showEmployeeDialog = false },
             onConfirm = { employeeCode, name, pin, roleTitle, department, status ->
@@ -518,7 +525,9 @@ private fun AdminOverviewTab(
 
 @Composable
 private fun AdminStaffTab(
+    isBengali: Boolean,
     employeesState: UiState<List<Employee>>,
+    onAdd: () -> Unit,
     onEdit: (Employee) -> Unit,
     onDelete: (Employee) -> Unit
 ) {
@@ -549,11 +558,39 @@ private fun AdminStaffTab(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (isBengali) "কর্মচারী তালিকা (${employeesState.data.size})" else "Staff Directory (${employeesState.data.size})",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Button(
+                            onClick = onAdd,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("staff_add_button")
+                        ) {
+                            Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(if (isBengali) "কর্মচারী যোগ করুন" else "Add Staff")
+                        }
+                    }
+                }
+
+                item {
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                        placeholder = { Text("Search staff by name, role, or department") },
+                        placeholder = {
+                            Text(
+                                if (isBengali) "আইডি, নাম বা বিভাগ দিয়ে খুঁজুন"
+                                else "Search staff by ID, name, role, or department"
+                            )
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )

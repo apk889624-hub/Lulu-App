@@ -62,6 +62,7 @@ import com.example.luluapp.ui.components.formatTimestamp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GuestPortalScreen(
+    isBengali: Boolean,
     employeesState: UiState<List<Employee>>,
     noticesState: UiState<List<Notice>>,
     onLockPortal: () -> Unit
@@ -85,11 +86,11 @@ fun GuestPortalScreen(
                 title = {
                     Column {
                         Text(
-                            text = stringResource(R.string.guest_portal_title),
+                            text = if (isBengali) "Lulu App - গেস্ট পোর্টাল" else stringResource(R.string.guest_portal_title),
                             style = MaterialTheme.typography.titleLarge
                         )
                         Text(
-                            text = "Read-only visitor view",
+                            text = if (isBengali) "রিড-অনলি ভিজিটর ভিউ" else "Read-only visitor view",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -109,7 +110,7 @@ fun GuestPortalScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.switch_role))
+                        Text(if (isBengali) "লগআউট" else stringResource(R.string.switch_role))
                     }
                 }
             )
@@ -160,12 +161,12 @@ fun GuestPortalScreen(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 StatusPill(
-                                    label = "$onDutyCount Team Members On Duty",
+                                    label = if (isBengali) "$onDutyCount জন কর্মচারী ডিউটিতে" else "$onDutyCount Team Members On Duty",
                                     containerColor = Color.White.copy(alpha = 0.2f),
                                     contentColor = Color.White
                                 )
                                 Text(
-                                    text = "Welcome to LuluApp",
+                                    text = if (isBengali) "Lulu App-এ স্বাগতম" else "Welcome to LuluApp",
                                     style = MaterialTheme.typography.headlineSmall,
                                     color = Color.White
                                 )
@@ -176,7 +177,7 @@ fun GuestPortalScreen(
 
                 item {
                     Text(
-                        text = "Public Announcements",
+                        text = if (isBengali) "সর্বজনীন নোটিশ" else "Public Announcements",
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
@@ -185,8 +186,8 @@ fun GuestPortalScreen(
                     item {
                         EmptyStateCard(
                             icon = Icons.Outlined.Campaign,
-                            title = "No Public Bulletins",
-                            subtitle = "Announcements shared with guests and visitors will appear here."
+                            title = if (isBengali) "কোনো নোটিশ নেই" else "No Public Bulletins",
+                            subtitle = if (isBengali) "ভিজিটরদের জন্য প্রকাশিত নোটিশ এখানে দেখা যাবে।" else "Announcements shared with guests and visitors will appear here."
                         )
                     }
                 } else {
@@ -235,7 +236,7 @@ fun GuestPortalScreen(
 
                 item {
                     Text(
-                        text = "Team Directory",
+                        text = if (isBengali) "কর্মচারী ডিরেক্টরি" else "Team Directory",
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(top = 4.dp)
                     )
@@ -245,8 +246,8 @@ fun GuestPortalScreen(
                     item {
                         EmptyStateCard(
                             icon = Icons.Outlined.Group,
-                            title = "Directory Empty",
-                            subtitle = "Team members added by the Admin will be listed here."
+                            title = if (isBengali) "তালিকা খালি" else "Directory Empty",
+                            subtitle = if (isBengali) "অ্যাডমিন কর্মচারী যোগ করলে এখানে দেখা যাবে।" else "Team members added by the Admin will be listed here."
                         )
                     }
                 } else {
@@ -289,7 +290,11 @@ fun GuestPortalScreen(
                                     )
                                 }
                                 StatusPill(
-                                    label = if (member.checkedIn) "On Duty" else "Available",
+                                    label = if (member.checkedIn) {
+                                        if (isBengali) "ডিউটিতে" else "On Duty"
+                                    } else {
+                                        if (isBengali) "উপলব্ধ" else "Available"
+                                    },
                                     containerColor = if (member.checkedIn) {
                                         MaterialTheme.colorScheme.secondaryContainer
                                     } else {

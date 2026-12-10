@@ -73,6 +73,7 @@ import com.example.luluapp.ui.components.formatTimestamp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EmployeePortalScreen(
+    isBengali: Boolean,
     employeeId: String,
     employeesState: UiState<List<Employee>>,
     tasksState: UiState<List<WorkTask>>,
@@ -109,7 +110,7 @@ fun EmployeePortalScreen(
                 title = {
                     Column {
                         Text(
-                            text = employee?.name ?: "Employee Portal",
+                            text = if (isBengali) "Lulu App - এমপ্লয়ি ড্যাশবোর্ড" else (employee?.name ?: "Employee Portal"),
                             style = MaterialTheme.typography.titleLarge
                         )
                         if (employee != null) {
@@ -136,7 +137,7 @@ fun EmployeePortalScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(stringResource(R.string.switch_role))
+                        Text(if (isBengali) "লগআউট" else stringResource(R.string.switch_role))
                     }
                 }
             )
@@ -170,6 +171,33 @@ fun EmployeePortalScreen(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    // Employee Identity Summary Card
+                    item {
+                        val codeLabel = employee.employeeCode.ifBlank { employee.id.take(6) }
+                        Card(
+                            shape = MaterialTheme.shapes.medium,
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = if (isBengali) "পূর্ণ নাম: ${employee.name}" else "Full Name: ${employee.name}",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    text = if (isBengali) "এমপ্লয়ি আইডি: $codeLabel" else "Employee ID: $codeLabel",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
                     // Shift Check-In Card
                     item {
                         Card(
@@ -445,6 +473,25 @@ fun EmployeePortalScreen(
                     } else {
                         items(myLogs.take(10), key = { it.id }) { log ->
                             AttendanceLogCard(log = log)
+                        }
+                    }
+
+                    item {
+                        OutlinedButton(
+                            onClick = onLockPortal,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .minimumInteractiveComponentSize()
+                                .testTag("employee_bottom_logout_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Outlined.Logout,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(if (isBengali) "লগআউট" else "Log Out")
                         }
                     }
 

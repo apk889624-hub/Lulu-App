@@ -58,7 +58,7 @@ class LuluWorkspaceViewModel(
     private val _selectedRoleTab = MutableStateFlow(UserRole.ADMIN)
     val selectedRoleTab: StateFlow<UserRole> = _selectedRoleTab.asStateFlow()
 
-    private val _isBengali = MutableStateFlow(false)
+    private val _isBengali = MutableStateFlow(true)
     val isBengali: StateFlow<Boolean> = _isBengali.asStateFlow()
 
     private val _employeeIdInput = MutableStateFlow("")

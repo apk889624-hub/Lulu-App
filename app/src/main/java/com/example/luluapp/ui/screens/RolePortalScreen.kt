@@ -113,7 +113,7 @@ fun RolePortalScreen(
                         )
                         Column {
                             Text(
-                                text = stringResource(R.string.app_name),
+                                text = if (isBengali) "Lulu App" else stringResource(R.string.app_name),
                                 style = MaterialTheme.typography.titleLarge
                             )
                             if (!userEmail.isNullOrBlank()) {
@@ -212,17 +212,21 @@ fun RolePortalScreen(
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 StatusPill(
-                                    label = "$activeCount Active Staff",
+                                    label = if (isBengali) "$activeCount সক্রিয় কর্মচারী" else "$activeCount Active Staff",
                                     containerColor = Color.White.copy(alpha = 0.18f),
                                     contentColor = Color.White
                                 )
                                 Text(
-                                    text = "Select Access Role",
+                                    text = if (isBengali) "Lulu App - ভূমিকা নির্বাচন" else "Select Access Role",
                                     style = MaterialTheme.typography.headlineSmall,
                                     color = Color.White
                                 )
                                 Text(
-                                    text = "Choose Admin, Employee, or Guest portal",
+                                    text = if (isBengali) {
+                                        "অ্যাডমিন হিসেবে প্রবেশ, এমপ্লয়ি হিসেবে প্রবেশ অথবা গেস্ট পোর্টাল বেছে নিন"
+                                    } else {
+                                        "Choose Admin, Employee, or Guest portal"
+                                    },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color.White.copy(alpha = 0.85f)
                                 )
@@ -237,6 +241,7 @@ fun RolePortalScreen(
                         ) {
                             RoleCardsColumn(
                                 selectedRole = selectedRole,
+                                isBengali = isBengali,
                                 activeCount = activeCount,
                                 onSelectRole = onSelectRole,
                                 modifier = Modifier.weight(0.95f)
@@ -262,8 +267,8 @@ fun RolePortalScreen(
                         ) {
                             CompactRoleTabCard(
                                 role = UserRole.ADMIN,
-                                title = "Admin",
-                                subtitle = "10-digit PIN",
+                                title = if (isBengali) "অ্যাডমিন" else "Admin",
+                                subtitle = if (isBengali) "অ্যাডমিন হিসেবে প্রবেশ" else "10-digit PIN",
                                 icon = Icons.Outlined.AdminPanelSettings,
                                 selected = selectedRole == UserRole.ADMIN,
                                 onClick = { onSelectRole(UserRole.ADMIN) },
@@ -273,8 +278,8 @@ fun RolePortalScreen(
                             )
                             CompactRoleTabCard(
                                 role = UserRole.EMPLOYEE,
-                                title = "Employee",
-                                subtitle = "6-digit PIN",
+                                title = if (isBengali) "এমপ্লয়ি" else "Employee",
+                                subtitle = if (isBengali) "এমপ্লয়ি হিসেবে প্রবেশ" else "6-digit PIN",
                                 icon = Icons.Outlined.Badge,
                                 selected = selectedRole == UserRole.EMPLOYEE,
                                 onClick = { onSelectRole(UserRole.EMPLOYEE) },
@@ -284,8 +289,8 @@ fun RolePortalScreen(
                             )
                             CompactRoleTabCard(
                                 role = UserRole.GUEST,
-                                title = "Guest",
-                                subtitle = "View only",
+                                title = if (isBengali) "গেস্ট" else "Guest",
+                                subtitle = if (isBengali) "ভিজিটর ভিউ" else "View only",
                                 icon = Icons.Outlined.Visibility,
                                 selected = selectedRole == UserRole.GUEST,
                                 onClick = { onSelectRole(UserRole.GUEST) },
@@ -321,6 +326,7 @@ fun RolePortalScreen(
 @Composable
 private fun RoleCardsColumn(
     selectedRole: UserRole,
+    isBengali: Boolean,
     activeCount: Int,
     onSelectRole: (UserRole) -> Unit,
     modifier: Modifier = Modifier
@@ -330,27 +336,39 @@ private fun RoleCardsColumn(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         WideRoleOptionCard(
-            title = "Administrator",
-            description = "Manage staff PINs, assign operational tasks, review shift logs & post notices.",
-            badge = "10-digit PIN",
+            title = if (isBengali) "অ্যাডমিন হিসেবে প্রবেশ" else "Administrator",
+            description = if (isBengali) {
+                "কর্মচারী যোগ করুন, পিন পরিচালনা করুন, টাস্ক নির্ধারণ ও নোটিশ প্রকাশ করুন।"
+            } else {
+                "Manage staff PINs, assign operational tasks, review shift logs & post notices."
+            },
+            badge = if (isBengali) "১০ ডিজিট পিন" else "10-digit PIN",
             icon = Icons.Outlined.AdminPanelSettings,
             selected = selectedRole == UserRole.ADMIN,
             onClick = { onSelectRole(UserRole.ADMIN) },
             modifier = Modifier.testTag("role_tab_admin")
         )
         WideRoleOptionCard(
-            title = "Employee",
-            description = "Clock in & out of shifts, complete assigned tasks, and read team updates.",
-            badge = "$activeCount Enrolled",
+            title = if (isBengali) "এমপ্লয়ি হিসেবে প্রবেশ" else "Employee",
+            description = if (isBengali) {
+                "এমপ্লয়ি আইডি ও ৬ ডিজিট পিন দিয়ে ড্যাশবোর্ডে প্রবেশ করুন এবং উপস্থিতি ও কাজ দেখুন।"
+            } else {
+                "Clock in & out of shifts, complete assigned tasks, and read team updates."
+            },
+            badge = if (isBengali) "$activeCount জন যুক্ত" else "$activeCount Enrolled",
             icon = Icons.Outlined.Badge,
             selected = selectedRole == UserRole.EMPLOYEE,
             onClick = { onSelectRole(UserRole.EMPLOYEE) },
             modifier = Modifier.testTag("role_tab_employee")
         )
         WideRoleOptionCard(
-            title = "Guest Visitor",
-            description = "Read-only public announcements and on-duty staff directory without a PIN.",
-            badge = "Open Access",
+            title = if (isBengali) "গেস্ট ভিজিটর" else "Guest Visitor",
+            description = if (isBengali) {
+                "পিন ছাড়াই সর্বজনীন নোটিশ এবং ডিউটিতে থাকা কর্মচারীদের তালিকা দেখুন।"
+            } else {
+                "Read-only public announcements and on-duty staff directory without a PIN."
+            },
+            badge = if (isBengali) "রিড-অনলি" else "Open Access",
             icon = Icons.Outlined.Visibility,
             selected = selectedRole == UserRole.GUEST,
             onClick = { onSelectRole(UserRole.GUEST) },
@@ -683,12 +701,16 @@ private fun RoleActionCard(
                             )
                         }
                         Text(
-                            text = "Guest Visitor Access",
+                            text = if (isBengali) "গেস্ট ভিজিটর অ্যাক্সেস" else "Guest Visitor Access",
                             style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
-                            text = "View public notices, workspace availability, and the staff directory without revealing private PINs or internal logs.",
+                            text = if (isBengali) {
+                                "গোপন পিন বা লগ ছাড়াই সর্বজনীন নোটিশ এবং কর্মচারীদের ডিরেক্টরি দেখুন।"
+                            } else {
+                                "View public notices, workspace availability, and the staff directory without revealing private PINs or internal logs."
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -706,7 +728,7 @@ private fun RoleActionCard(
                             )
                         ) {
                             Text(
-                                text = stringResource(R.string.enter_guest_portal),
+                                text = if (isBengali) "গেস্ট হিসেবে প্রবেশ" else stringResource(R.string.enter_guest_portal),
                                 style = MaterialTheme.typography.labelLarge
                             )
                         }

@@ -153,6 +153,7 @@ private fun AuthenticatedWorkspace(
 
             PortalSession.AdminPortal -> {
                 AdminPortalScreen(
+                    isBengali = isBengali,
                     employeesState = employeesState,
                     tasksState = tasksState,
                     noticesState = noticesState,
@@ -173,6 +174,7 @@ private fun AuthenticatedWorkspace(
 
             is PortalSession.EmployeePortal -> {
                 EmployeePortalScreen(
+                    isBengali = isBengali,
                     employeeId = session.employeeId,
                     employeesState = employeesState,
                     tasksState = tasksState,
@@ -187,6 +189,7 @@ private fun AuthenticatedWorkspace(
 
             PortalSession.GuestPortal -> {
                 GuestPortalScreen(
+                    isBengali = isBengali,
                     employeesState = employeesState,
                     noticesState = noticesState,
                     onLockPortal = viewModel::lockPortal

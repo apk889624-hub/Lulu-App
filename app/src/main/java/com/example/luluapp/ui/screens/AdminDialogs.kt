@@ -50,6 +50,7 @@ import kotlin.random.Random
 fun EmployeeFormDialog(
     initialEmployee: Employee?,
     suggestedEmployeeCode: String,
+    isBengali: Boolean,
     isSaving: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (
@@ -79,7 +80,12 @@ fun EmployeeFormDialog(
         onDismissRequest = { if (!isSaving) onDismiss() },
         title = {
             Text(
-                text = if (initialEmployee == null) "Add Employee" else "Edit Employee",
+                text = when {
+                    initialEmployee == null && isBengali -> "কর্মচারী যোগ করুন"
+                    initialEmployee == null -> "Add Employee"
+                    isBengali -> "কর্মচারী সম্পাদনা"
+                    else -> "Edit Employee"
+                },
                 style = MaterialTheme.typography.titleLarge
             )
         },
@@ -91,29 +97,29 @@ fun EmployeeFormDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedTextField(
-                    value = employeeCode,
-                    onValueChange = {
-                        employeeCode = it.take(32)
-                        validationError = null
-                    },
-                    label = { Text("Employee ID (e.g. EMP01)") },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("employee_code_input")
-                )
-
-                OutlinedTextField(
                     value = name,
                     onValueChange = {
                         name = it.take(60)
                         validationError = null
                     },
-                    label = { Text("Full Name") },
+                    label = { Text(if (isBengali) "নাম" else "Full Name") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("employee_name_input")
+                )
+
+                OutlinedTextField(
+                    value = employeeCode,
+                    onValueChange = {
+                        employeeCode = it.take(32)
+                        validationError = null
+                    },
+                    label = { Text(if (isBengali) "আইডি (যেমন EMP01)" else "Employee ID (e.g. EMP01)") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("employee_code_input")
                 )
 
                 OutlinedTextField(
@@ -122,9 +128,9 @@ fun EmployeeFormDialog(
                         pin = raw.filter { it.isDigit() }.take(6)
                         validationError = null
                     },
-                    label = { Text("6-Digit Login PIN") },
+                    label = { Text(if (isBengali) "৬ ডিজিট পিন সেট করুন" else "6-Digit Login PIN") },
                     singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     trailingIcon = {
                         IconButton(
                             onClick = {
@@ -147,7 +153,7 @@ fun EmployeeFormDialog(
                 OutlinedTextField(
                     value = roleTitle,
                     onValueChange = { roleTitle = it.take(40) },
-                    label = { Text("Role Title (e.g. Floor Lead)") },
+                    label = { Text(if (isBengali) "পদবি" else "Role Title (e.g. Floor Lead)") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -157,7 +163,7 @@ fun EmployeeFormDialog(
                 OutlinedTextField(
                     value = department,
                     onValueChange = { department = it.take(40) },
-                    label = { Text("Department") },
+                    label = { Text(if (isBengali) "বিভাগ" else "Department") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -165,7 +171,7 @@ fun EmployeeFormDialog(
                 )
 
                 Text(
-                    text = "Account Status",
+                    text = if (isBengali) "অ্যাকাউন্ট স্ট্যাটাস" else "Account Status",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -199,21 +205,28 @@ fun EmployeeFormDialog(
                     val cleanName = name.trim()
                     val cleanPin = pin.trim()
                     when {
-                        cleanCode.isEmpty() -> validationError = "Enter an Employee ID."
-                        cleanName.length < 2 -> validationError = "Enter a name with at least 2 characters."
-                        !cleanPin.matches(Regex("^[0-9]{6}$")) -> validationError = "PIN must be exactly 6 digits."
+                        cleanCode.isEmpty() -> validationError = if (isBengali) "ত্রুটি: এমপ্লয়ি আইডি লিখুন।" else "Enter an Employee ID."
+                        cleanName.length < 2 -> validationError = if (isBengali) "ত্রুটি: নাম কমপক্ষে ২ অক্ষরের হতে হবে।" else "Enter a name with at least 2 characters."
+                        !cleanPin.matches(Regex("^[0-9]{6}$")) -> validationError = if (isBengali) "ত্রুটি: পিন অবশ্যই ৬ ডিজিটের হতে হবে।" else "PIN must be exactly 6 digits."
                         else -> onConfirm(cleanCode, cleanName, cleanPin, roleTitle, department, status)
                     }
                 },
                 enabled = !isSaving,
                 modifier = Modifier.testTag("save_employee_button")
             ) {
-                Text(if (isSaving) "Saving..." else "Save")
+                Text(
+                    when {
+                        isSaving && isBengali -> "সংরক্ষণ হচ্ছে..."
+                        isSaving -> "Saving..."
+                        isBengali -> "কর্মচারী যোগ করুন"
+                        else -> "Save"
+                    }
+                )
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss, enabled = !isSaving) {
-                Text("Cancel")
+                Text(if (isBengali) "বাতিল" else "Cancel")
             }
         }
     )
