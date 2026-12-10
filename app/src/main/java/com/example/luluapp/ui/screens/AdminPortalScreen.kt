@@ -268,6 +268,7 @@ fun AdminPortalScreen(
                     ) {
                         when (activeTab) {
                             AdminTab.OVERVIEW -> AdminOverviewTab(
+                                isBengali = isBengali,
                                 employeesState = employeesState,
                                 tasksState = tasksState,
                                 noticesState = noticesState,
@@ -385,7 +386,38 @@ fun AdminPortalScreen(
 }
 
 @Composable
+fun AdminDashboardHeader(
+    activeCount: Int,
+    isBengali: Boolean = false
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("admin_dashboard_header"),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer
+        )
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = if (isBengali) "মোট সক্রিয় কর্মচারী" else "Total Active Employees",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+            Text(
+                text = if (isBengali) "$activeCount জন কর্মচারী বর্তমানে সক্রিয়" else "$activeCount Employees Currently Active",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
+    }
+}
+
+@Composable
 private fun AdminOverviewTab(
+    isBengali: Boolean,
     employeesState: UiState<List<Employee>>,
     tasksState: UiState<List<WorkTask>>,
     noticesState: UiState<List<Notice>>,
@@ -408,6 +440,13 @@ private fun AdminOverviewTab(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        item {
+            AdminDashboardHeader(
+                activeCount = checkedInCount,
+                isBengali = isBengali
+            )
+        }
+
         item {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -559,10 +598,19 @@ private fun AdminStaffTab(
                     it.department.contains(searchQuery, ignoreCase = true)
             }
 
+            val activeEmployeesCount = employeesState.data.count { it.checkedIn || it.isActive }
+
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                item {
+                    AdminDashboardHeader(
+                        activeCount = activeEmployeesCount,
+                        isBengali = isBengali
+                    )
+                }
+
                 item {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
