@@ -130,7 +130,8 @@ fun EmployeeTrackingMap(
 @Composable
 fun AdminLiveMapTab(
     isBengali: Boolean,
-    employeesState: UiState<List<Employee>>
+    employeesState: UiState<List<Employee>>,
+    focusedEmployeeId: String? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -153,8 +154,12 @@ fun AdminLiveMapTab(
                 (it.isActive || it.checkedIn || it.isLocationSharingActive) &&
                     it.latitude != null && it.longitude != null
             }
+            val focusedEmployee = focusedEmployeeId?.let { targetId ->
+                allEmployees.firstOrNull { it.id == targetId }
+            }
 
-            val defaultCenter = trackedEmployees.firstOrNull()?.let {
+            val defaultCenter = (focusedEmployee?.takeIf { it.latitude != null && it.longitude != null }
+                ?: trackedEmployees.firstOrNull())?.let {
                 LatLng(it.latitude ?: 22.5726, it.longitude ?: 88.3639)
             } ?: LatLng(22.5726, 88.3639)
 
@@ -162,12 +167,15 @@ fun AdminLiveMapTab(
                 position = CameraPosition.fromLatLngZoom(defaultCenter, 12f)
             }
 
-            LaunchedEffect(trackedEmployees.firstOrNull()?.id) {
-                val first = trackedEmployees.firstOrNull() ?: return@LaunchedEffect
-                val lat = first.latitude ?: return@LaunchedEffect
-                val lon = first.longitude ?: return@LaunchedEffect
+            LaunchedEffect(focusedEmployeeId, trackedEmployees.firstOrNull()?.id) {
+                val target = focusedEmployee?.takeIf { it.latitude != null && it.longitude != null }
+                    ?: trackedEmployees.firstOrNull()
+                    ?: return@LaunchedEffect
+                val lat = target.latitude ?: return@LaunchedEffect
+                val lon = target.longitude ?: return@LaunchedEffect
+                val zoom = if (focusedEmployee != null) 15f else 13f
                 cameraPositionState.animate(
-                    CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), 13f)
+                    CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), zoom)
                 )
             }
 
@@ -180,6 +188,39 @@ fun AdminLiveMapTab(
                         activeCount = activeEmployees.size,
                         isBengali = isBengali
                     )
+                }
+
+                if (focusedEmployee != null) {
+                    val hasCoords = focusedEmployee.latitude != null && focusedEmployee.longitude != null
+                    item {
+                        Surface(
+                            shape = MaterialTheme.shapes.medium,
+                            color = if (hasCoords) {
+                                MaterialTheme.colorScheme.secondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.tertiaryContainer
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = if (hasCoords) {
+                                    if (isBengali) {
+                                        "ট্র্যাক করা হচ্ছে: ${focusedEmployee.name}"
+                                    } else {
+                                        "Tracking ${focusedEmployee.name} on map"
+                                    }
+                                } else {
+                                    if (isBengali) {
+                                        "${focusedEmployee.name} এখনও লাইভ লোকেশন শেয়ারিং চালু করেননি।"
+                                    } else {
+                                        "${focusedEmployee.name} has not shared live GPS coordinates yet."
+                                    }
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
+                    }
                 }
 
                 item {

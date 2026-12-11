@@ -133,6 +133,7 @@ fun AdminPortalScreen(
     BackHandler { onLockPortal() }
 
     var activeTab by remember { mutableStateOf(AdminTab.OVERVIEW) }
+    var focusedEmployeeId by remember { mutableStateOf<String?>(null) }
     var showEmployeeDialog by remember { mutableStateOf(false) }
     var editingEmployee by remember { mutableStateOf<Employee?>(null) }
     var deletingEmployee by remember { mutableStateOf<Employee?>(null) }
@@ -293,11 +294,16 @@ fun AdminPortalScreen(
                                     editingEmployee = it
                                     showEmployeeDialog = true
                                 },
-                                onDelete = { deletingEmployee = it }
+                                onDelete = { deletingEmployee = it },
+                                onTrack = { emp ->
+                                    focusedEmployeeId = emp.id
+                                    activeTab = AdminTab.LIVE_MAP
+                                }
                             )
                             AdminTab.LIVE_MAP -> AdminLiveMapTab(
                                 isBengali = isBengali,
-                                employeesState = employeesState
+                                employeesState = employeesState,
+                                focusedEmployeeId = focusedEmployeeId
                             )
                             AdminTab.TASKS -> AdminTasksTab(
                                 tasksState = tasksState,
@@ -580,7 +586,8 @@ private fun AdminStaffTab(
     employeesState: UiState<List<Employee>>,
     onAdd: () -> Unit,
     onEdit: (Employee) -> Unit,
-    onDelete: (Employee) -> Unit
+    onDelete: (Employee) -> Unit,
+    onTrack: (Employee) -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
 
@@ -672,8 +679,10 @@ private fun AdminStaffTab(
                     items(filtered, key = { it.id }) { emp ->
                         EmployeeCard(
                             employee = emp,
+                            isBengali = isBengali,
                             onEdit = { onEdit(emp) },
-                            onDelete = { onDelete(emp) }
+                            onDelete = { onDelete(emp) },
+                            onTrackClick = { onTrack(emp) }
                         )
                     }
                 }
@@ -684,10 +693,51 @@ private fun AdminStaffTab(
 }
 
 @Composable
+fun EmployeeListItem(
+    employee: Employee,
+    onTrackClick: () -> Unit,
+    isBengali: Boolean = false
+) {
+    val codeLabel = employee.employeeCode.ifBlank { employee.id }
+    Card(
+        modifier = Modifier
+            .padding(vertical = 4.dp)
+            .fillMaxWidth()
+            .testTag("employee_list_item_${employee.id}")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = employee.name, style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = "ID: $codeLabel",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Button(
+                onClick = onTrackClick,
+                modifier = Modifier.minimumInteractiveComponentSize()
+            ) {
+                Text(if (isBengali) "ট্র্যাক করুন" else "Track Employee")
+            }
+        }
+    }
+}
+
+@Composable
 private fun EmployeeCard(
     employee: Employee,
+    isBengali: Boolean,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onTrackClick: () -> Unit
 ) {
     val context = LocalContext.current
     var showPin by remember { mutableStateOf(false) }
@@ -814,7 +864,19 @@ private fun EmployeeCard(
                     }
                 }
 
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Button(
+                        onClick = onTrackClick,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("track_employee_button_${employee.id}")
+                    ) {
+                        Text(
+                            text = if (isBengali) "ট্র্যাক করুন" else "Track Employee",
+                            maxLines = 1
+                        )
+                    }
                     IconButton(
                         onClick = onEdit,
                         modifier = Modifier.minimumInteractiveComponentSize()
