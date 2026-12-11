@@ -6,30 +6,23 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Map
-import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -42,10 +35,7 @@ import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.luluapp.model.Employee
 import com.example.luluapp.model.UiState
-import com.example.luluapp.ui.components.EmployeeAvatar
 import com.example.luluapp.ui.components.EmptyStateCard
-import com.example.luluapp.ui.components.StatusPill
-import com.example.ui.theme.JetBrainsMonoFontFamily
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
@@ -135,6 +125,8 @@ fun AdminLiveMapTab(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val hasValidMapsKey = BuildConfig.MAPS_API_KEY.isNotBlank() &&
+        BuildConfig.MAPS_API_KEY != "MY_MAPS_API_KEY"
 
     when (employeesState) {
         UiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -160,8 +152,8 @@ fun AdminLiveMapTab(
 
             val defaultCenter = (focusedEmployee?.takeIf { it.latitude != null && it.longitude != null }
                 ?: trackedEmployees.firstOrNull())?.let {
-                LatLng(it.latitude ?: 22.5726, it.longitude ?: 88.3639)
-            } ?: LatLng(22.5726, 88.3639)
+                LatLng(it.latitude ?: 23.8103, it.longitude ?: 90.4125)
+            } ?: LatLng(23.8103, 90.4125)
 
             val cameraPositionState = rememberCameraPositionState {
                 position = CameraPosition.fromLatLngZoom(defaultCenter, 12f)
@@ -173,88 +165,94 @@ fun AdminLiveMapTab(
                     ?: return@LaunchedEffect
                 val lat = target.latitude ?: return@LaunchedEffect
                 val lon = target.longitude ?: return@LaunchedEffect
-                val zoom = if (focusedEmployee != null) 15f else 13f
+                val zoom = if (focusedEmployee != null) 17f else 13f
                 cameraPositionState.animate(
                     CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), zoom)
                 )
             }
 
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp)
             ) {
-                item {
-                    AdminDashboardHeader(
-                        activeCount = activeEmployees.size,
-                        isBengali = isBengali
-                    )
-                }
+                // ১. হেডার
+                AdminDashboardHeader(
+                    activeCount = activeEmployees.size,
+                    isBengali = isBengali
+                )
 
                 if (focusedEmployee != null) {
                     val hasCoords = focusedEmployee.latitude != null && focusedEmployee.longitude != null
-                    item {
-                        Surface(
-                            shape = MaterialTheme.shapes.medium,
-                            color = if (hasCoords) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                MaterialTheme.colorScheme.tertiaryContainer
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = if (hasCoords) {
-                                    if (isBengali) {
-                                        "ট্র্যাক করা হচ্ছে: ${focusedEmployee.name}"
-                                    } else {
-                                        "Tracking ${focusedEmployee.name} on map"
-                                    }
-                                } else {
-                                    if (isBengali) {
-                                        "${focusedEmployee.name} এখনও লাইভ লোকেশন শেয়ারিং চালু করেননি।"
-                                    } else {
-                                        "${focusedEmployee.name} has not shared live GPS coordinates yet."
-                                    }
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(12.dp)
-                            )
-                        }
-                    }
-                }
-
-                item {
-                    Card(
-                        shape = MaterialTheme.shapes.large,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(300.dp)
-                                .clip(MaterialTheme.shapes.large)
-                        ) {
-                            EmployeeTrackingMap(
-                                activeEmployees = trackedEmployees,
-                                cameraPositionState = cameraPositionState
-                            )
-                        }
-                    }
-                }
-
-                item {
-                    Text(
-                        text = if (isBengali) {
-                            "লাইভ লোকেশন শেয়ারিং (${trackedEmployees.size})"
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = if (hasCoords) {
+                            MaterialTheme.colorScheme.secondaryContainer
                         } else {
-                            "Live Shared Locations (${trackedEmployees.size})"
+                            MaterialTheme.colorScheme.tertiaryContainer
                         },
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = if (hasCoords) {
+                                if (isBengali) {
+                                    "ট্র্যাক করা হচ্ছে: ${focusedEmployee.name}"
+                                } else {
+                                    "Tracking ${focusedEmployee.name} on map"
+                                }
+                            } else {
+                                if (isBengali) {
+                                    "${focusedEmployee.name} এখনও লাইভ লোকেশন শেয়ারিং চালু করেননি।"
+                                } else {
+                                    "${focusedEmployee.name} has not shared live GPS coordinates yet."
+                                }
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
                 }
 
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // ২. ম্যাপ ভিউ
+                Card(
+                    shape = MaterialTheme.shapes.large,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(MaterialTheme.shapes.large)
+                    ) {
+                        EmployeeTrackingMap(
+                            activeEmployees = trackedEmployees,
+                            cameraPositionState = cameraPositionState
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Text(
+                    text = if (isBengali) "কর্মচারী তালিকা (Employee List)" else "Employee List",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // ৩. লিস্ট ও ট্র্যাকিং বাটন
                 if (trackedEmployees.isEmpty()) {
-                    item {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(0.85f)
+                    ) {
                         EmptyStateCard(
                             icon = Icons.Outlined.LocationOn,
                             title = if (isBengali) "কোনো লাইভ লোকেশন নেই" else "No Live Locations Shared",
@@ -266,83 +264,36 @@ fun AdminLiveMapTab(
                         )
                     }
                 } else {
-                    items(trackedEmployees, key = { it.id }) { emp ->
-                        val lat = emp.latitude ?: 0.0
-                        val lon = emp.longitude ?: 0.0
-                        val codeLabel = emp.employeeCode.ifBlank { emp.id }
-                        Card(
-                            shape = MaterialTheme.shapes.medium,
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                EmployeeAvatar(
-                                    name = emp.name,
-                                    selfieUrl = emp.profileSelfieUrl,
-                                    size = 42.dp
-                                )
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = emp.name,
-                                        style = MaterialTheme.typography.titleSmall
-                                    )
-                                    Text(
-                                        text = "ID: $codeLabel",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = "${"%.4f".format(lat)}, ${"%.4f".format(lon)}",
-                                        fontFamily = JetBrainsMonoFontFamily,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                                StatusPill(
-                                    label = if (emp.isActive || emp.checkedIn) {
-                                        if (isBengali) "সক্রিয়" else "Active"
-                                    } else {
-                                        if (isBengali) "শেয়ারিং" else "Shared"
-                                    },
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                                OutlinedButton(
-                                    onClick = {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(0.85f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        items(trackedEmployees, key = { it.id }) { emp ->
+                            EmployeeListItem(
+                                employee = emp,
+                                isBengali = isBengali,
+                                onTrackClick = {
+                                    val lat = emp.latitude
+                                    val lng = emp.longitude
+                                    if (lat != null && lng != null) {
                                         scope.launch {
                                             cameraPositionState.animate(
-                                                CameraUpdateFactory.newLatLngZoom(LatLng(lat, lon), 15f)
+                                                CameraUpdateFactory.newLatLngZoom(LatLng(lat, lng), 17f)
                                             )
                                         }
-                                        val mapUri = Uri.parse("geo:$lat,$lon?q=$lat,$lon(${Uri.encode(emp.name)})")
-                                        val intent = Intent(Intent.ACTION_VIEW, mapUri)
-                                        runCatching { context.startActivity(intent) }
-                                    },
-                                    modifier = Modifier.minimumInteractiveComponentSize()
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.MyLocation,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(if (isBengali) "দেখুন" else "Focus")
+                                        if (!hasValidMapsKey) {
+                                            val mapUri = Uri.parse("geo:$lat,$lng?q=$lat,$lng(${Uri.encode(emp.name)})")
+                                            val intent = Intent(Intent.ACTION_VIEW, mapUri)
+                                            runCatching { context.startActivity(intent) }
+                                        }
+                                    }
                                 }
-                            }
+                            )
                         }
                     }
                 }
-
-                item { Spacer(modifier = Modifier.height(72.dp)) }
             }
         }
     }
